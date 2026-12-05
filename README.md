@@ -24,3 +24,11 @@ pnpm dev                  # http://localhost:3000
 | `pnpm lint` / `typecheck` / `test`            | ESLint, route types + `tsc`, unit tests.                           |
 | `pnpm format`                                 | Prettier.                                                          |
 | `pnpm db:migrate` / `db:deploy` / `db:studio` | Create and apply a migration, apply pending ones, browse the data. |
+
+## Sign-in
+
+Email and password work out of the box. "Continue with Google" appears once `GOOGLE_CLIENT_ID`
+and `GOOGLE_CLIENT_SECRET` are set; register `<BETTER_AUTH_URL>/api/auth/callback/google` as an
+authorized redirect URI in Google Cloud Console.
+
+There is no password reset or email verification yet: both need an email sender.
