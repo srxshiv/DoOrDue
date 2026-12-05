@@ -5,6 +5,10 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type WeekStart = 0 | 1;
 export type DateRange = { from: LocalDate; to: LocalDate };
 
+export function isWeekday(value: number): value is Weekday {
+  return Number.isInteger(value) && value >= 0 && value <= 6;
+}
+
 const PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const EPOCH_WEEKDAY = 4;
 

@@ -27,6 +27,8 @@ model User {
 
   sessions Session[]
   accounts Account[]
+  habits   Habit[]
+  checkIns CheckIn[]
 
   @@map("user")
 }
@@ -77,4 +79,125 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+enum MeasurementType {
+  BOOLEAN
+  COUNT
+  DURATION
+
+  @@map("measurement_type")
+}
+
+enum ScheduleType {
+  DAILY
+  WEEKDAYS
+  TIMES_PER_WEEK
+  EVERY_N_DAYS
+  MONTH_DAYS
+
+  @@map("schedule_type")
+}
+
+model Habit {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  userId        String          @map("user_id")
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  /// A palette token from src/features/habits/colors.ts.
+  color         String
+  /// Fixed at creation: changing it would make past values meaningless.
+  measurement   MeasurementType
+  unitLabel     String?         @map("unit_label")
+  /// How much one click adds to a numeric habit.
+  incrementStep Int             @default(1) @map("increment_step")
+
+  /// The user's local days, inclusive.
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+
+  /// Today, outside the time window.
+  allowLate       Boolean @default(true) @map("allow_late")
+  /// Past days. Always counted as late.
+  allowBackfill   Boolean @default(true) @map("allow_backfill")
+  /// Null means any past day.
+  backfillMaxDays Int?    @map("backfill_max_days")
+
+  sortOrder  Int       @default(0) @map("sort_order")
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  rules    HabitRule[]
+  pauses   HabitPause[]
+  checkIns CheckIn[]
+
+  @@index([userId, archivedAt, sortOrder])
+  @@map("habit")
+}
+
+/// One version of a habit's schedule, window and target. A day uses the version with the
+/// latest effectiveFrom on or before it, so editing a rule never rewrites the past.
+model HabitRule {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  habitId       String   @map("habit_id") @db.Uuid
+  habit         Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+
+  scheduleType ScheduleType @map("schedule_type")
+  /// WEEKDAYS: 0 Sunday to 6 Saturday.
+  weekdays     Int[]        @default([])
+  /// TIMES_PER_WEEK: 1 to 7.
+  timesPerWeek Int?         @map("times_per_week")
+  /// EVERY_N_DAYS: the gap, and the first day it falls on.
+  intervalDays Int?         @map("interval_days")
+  anchorDate   DateTime?    @map("anchor_date") @db.Date
+  /// MONTH_DAYS: 1 to 31.
+  monthDays    Int[]        @default([]) @map("month_days")
+
+  /// Minutes since local midnight; start inclusive, end exclusive. Null means unbounded.
+  windowStartMin Int? @map("window_start_min")
+  windowEndMin   Int? @map("window_end_min")
+
+  /// 1 for a yes/no habit.
+  target    Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([habitId, effectiveFrom])
+  @@map("habit_rule")
+}
+
+model HabitPause {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  habitId   String    @map("habit_id") @db.Uuid
+  habit     Habit     @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  /// The user's local days, inclusive. A null end means paused until resumed.
+  startDate DateTime  @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([habitId, startDate])
+  @@map("habit_pause")
+}
+
+/// At most one per habit per day. No row means nothing was done; a value is never 0.
+model CheckIn {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  habitId     String    @map("habit_id") @db.Uuid
+  habit       Habit     @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The user's local day the check-in is for.
+  localDate   DateTime  @map("local_date") @db.Date
+  /// 1 for a yes/no habit, otherwise the count or the minutes.
+  value       Int
+  /// When the value first reached the target. Cleared if it drops below again.
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([habitId, localDate])
+  @@index([userId, localDate])
+  @@map("check_in")
 }

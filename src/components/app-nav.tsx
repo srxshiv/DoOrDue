@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/app", label: "Today" },
+  { href: "/app/habits", label: "Habits" },
   { href: "/app/settings", label: "Settings" },
 ] as const;
 
@@ -14,7 +14,7 @@ export function AppNav() {
   return (
     <nav aria-label="Main" className="flex items-center gap-1">
       {links.map(({ href, label }) => {
-        const active = href === "/app" ? pathname === href : pathname.startsWith(href);
+        const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}

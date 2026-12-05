@@ -1,10 +1,5 @@
-import { expect, test } from "@playwright/test";
-
-const password = "correct-horse-battery";
-
-function uniqueEmail(): string {
-  return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-}
+import { expect, openSecondBrowser, test } from "./fixtures";
+import { PASSWORD, uniqueEmail } from "./helpers";
 
 test("signed-out visitors are sent to sign in and return to where they were going", async ({
   page,
@@ -24,7 +19,7 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
 
   await page.getByLabel("Name").fill("Asha Rao");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/app$/);
@@ -58,7 +53,7 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
 
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/app$/);
 });
@@ -68,15 +63,15 @@ test("an email can only be registered once", async ({ page, browser }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill("First");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/app$/);
 
-  const other = await (await browser.newContext()).newPage();
+  const other = await openSecondBrowser(browser);
   await other.goto("/sign-up");
   await other.getByLabel("Name").fill("Second");
   await other.getByLabel("Email").fill(email);
-  await other.getByLabel("Password").fill(password);
+  await other.getByLabel("Password").fill(PASSWORD);
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByText(/already exists/)).toBeVisible();
 });
