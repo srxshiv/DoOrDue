@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { authClient } from "@/features/auth/auth-client";
-import { SIGN_IN_PATH, SIGN_UP_PATH } from "@/features/auth/paths";
+import { APP_HOME, SIGN_IN_PATH, SIGN_UP_PATH } from "@/features/auth/paths";
 import { signInSchema, signUpSchema } from "@/features/auth/schema";
 
 type Mode = "sign-in" | "sign-up";
@@ -59,7 +59,7 @@ export function AuthForm({ mode, nextPath, googleEnabled }: AuthFormProps) {
   const [pending, setPending] = useState(false);
   const text = copy[mode];
   const switchHref =
-    nextPath === "/app"
+    nextPath === APP_HOME
       ? text.switchPath
       : `${text.switchPath}?next=${encodeURIComponent(nextPath)}`;
 

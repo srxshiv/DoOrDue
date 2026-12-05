@@ -17,6 +17,6 @@ describe("resolveNextPath", () => {
     "/app\\evil",
     "/sign-in",
   ])("falls back for %s", (path) => {
-    expect(resolveNextPath(path)).toBe("/app");
+    expect(resolveNextPath(path)).toBe("/app/grid");
   });
 });

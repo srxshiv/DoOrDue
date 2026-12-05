@@ -22,10 +22,10 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Hello, Asha" })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/grid$/);
+  await expect(page.getByText("Your grid is empty")).toBeVisible();
 
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByLabel("Time zone")).toHaveValue(/^Asia\/(Kolkata|Calcutta)$/);
 
   await page.getByLabel("Week starts on").selectOption("0");
@@ -55,7 +55,7 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/grid$/);
 });
 
 test("an email can only be registered once", async ({ page, browser }) => {
@@ -65,7 +65,7 @@ test("an email can only be registered once", async ({ page, browser }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/\/app\/grid$/);
 
   const other = await openSecondBrowser(browser);
   await other.goto("/sign-up");

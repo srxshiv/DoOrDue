@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // Until the Today page exists, the grid is the app's home.
+    return [{ source: "/app", destination: "/app/grid", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

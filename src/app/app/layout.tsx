@@ -21,7 +21,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="bg-background sticky top-0 z-40 flex h-14 items-center gap-4 border-b px-4">
-        <Link href="/app" className="font-semibold tracking-tight">
+        <Link href="/app" className="font-semibold tracking-tight whitespace-nowrap">
           Do Or Due
         </Link>
         <Suspense>
