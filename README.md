@@ -1,0 +1,26 @@
+# Do Or Due
+
+A habit tracker built around a grid: habits down the side, days across the top.
+
+## Getting started
+
+Requires Node 20.9+, pnpm and PostgreSQL.
+
+```bash
+pnpm install
+cp .env.example .env      # then fill in the values
+createdb do_or_due_dev
+pnpm db:migrate
+pnpm dev                  # http://localhost:3000
+```
+
+`/api/health` returns `{"status":"ok"}` once the app can reach the database.
+
+## Scripts
+
+| Command                                       | What it does                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------ |
+| `pnpm dev` / `build` / `start`                | Development server, production build, production server.           |
+| `pnpm lint` / `typecheck` / `test`            | ESLint, route types + `tsc`, unit tests.                           |
+| `pnpm format`                                 | Prettier.                                                          |
+| `pnpm db:migrate` / `db:deploy` / `db:studio` | Create and apply a migration, apply pending ones, browse the data. |
