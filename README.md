@@ -2,6 +2,16 @@
 
 A habit tracker built around a grid: habits down the side, days across the top.
 
+- **Grid** — tick, count or time each habit by day, with today, the streak, the week, the month
+  and your goals summed up above it.
+- **Habits** — create and manage habits; each has its own page with today's check-in, streaks, a
+  year of history and the goals it feeds.
+- **Progress** — every habit together over a week, month, year, all time or any dates you pick:
+  completion over time, an activity heatmap, a day-by-day calendar, a per-habit table and
+  plain-language insights.
+- **Goals** — a number to reach by a date. Goals linked to habits are worked out from check-ins;
+  a goal can also be tracked by hand.
+
 Each habit has a rule: which days it is due (every day, chosen weekdays, a number of times a
 week, every few days, or chosen days of the month), an optional time of day, and whether late
 or back-filled check-ins count. Editing a rule adds a new version from today, so past days keep
@@ -46,12 +56,42 @@ There is no password reset or email verification yet: both need an email sender.
 | `src/features/habits/`                         | Habit validation, queries, server actions and the form.                                                                                             |
 | `src/features/checkins/`                       | Saving a day's value.                                                                                                                               |
 | `src/features/grid/`                           | The grid: date ranges, the client store for unsaved changes, cells and keyboard handling.                                                           |
+| `src/features/stats/`                          | One habit's numbers: streaks, completion, the history calendar and the week-by-week chart.                                                          |
+| `src/features/progress/`                       | All habits together: day summaries, trends, per-habit performance and insights, and the period picker. Pure functions with tests.                   |
+| `src/features/goals/`                          | Goals: validation, the progress and pace engine (pure), queries, server actions and the form.                                                       |
 | `src/features/auth/`, `src/features/settings/` | Accounts, sessions, time zone and week start.                                                                                                       |
 
 A day is always the user's own calendar day, stored as a `DATE`. The user's time zone is applied
 in exactly one place, `rules/clock.ts`.
 
+## Tests
+
+`pnpm test` runs the unit tests. `pnpm test:e2e` builds the app, serves it on port 3100 and drives
+it in Chromium (run `pnpm exec playwright install chromium` once first). It signs up throwaway
+`e2e-…@example.com` accounts in the database `DATABASE_URL` points at and deletes them afterwards,
+so point it at a local database, not a shared one:
+
+```bash
+DATABASE_URL="postgresql://$USER@localhost:5432/do_or_due_dev?schema=public" pnpm test:e2e
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs formatting, lint, types, unit tests and a build on
+every push to `main` and every pull request, and the end-to-end tests against a fresh Postgres.
+
 ## Grid keys
 
 Arrow keys move, Home and End jump along the row, Space or Enter ticks a cell or adds one step,
-Backspace clears it, Page Up and Page Down change the week or month.
+minus (or Shift+click) takes a step away, Backspace clears it, Page Up and Page Down change the
+week or month.
+
+## How the numbers are worked out
+
+- **Completion** for one habit is the share of its due days (or weeks, for an N-times-a-week
+  habit) that were completed. Today does not count against it while it can still be done.
+- **Across habits**, a day's score is how many of the check-ins due that day got done. A
+  "perfect day" is one with everything done; the overview's streak counts those.
+- **Goals** are never stored as a running total: a linked goal is recounted from check-ins every
+  time, so it cannot drift from what was logged. A goal is on track while it keeps up with a
+  steady pace, measured from the day it was set and from what was already done by then.
+- Archived habits keep their history but are left out of the grid, Progress and "every habit"
+  goals.

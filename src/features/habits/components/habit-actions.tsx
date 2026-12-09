@@ -2,6 +2,7 @@
 
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -34,8 +35,12 @@ type HabitActionsProps = {
   name: string;
   archived: boolean;
   paused: boolean;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
+  /** Omit both on a page that shows one habit, where there is nothing to reorder. */
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  /** Where to go once the habit is deleted, when the current page would no longer exist. */
+  afterDeleteHref?: string;
+  triggerVariant?: "ghost" | "outline";
 };
 
 export function HabitActions({
@@ -45,15 +50,23 @@ export function HabitActions({
   paused,
   canMoveUp,
   canMoveDown,
+  afterDeleteHref,
+  triggerVariant = "ghost",
 }: HabitActionsProps) {
+  const router = useRouter();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [pending, startTransition] = useTransition();
+  const reorderable = canMoveUp !== undefined && canMoveDown !== undefined;
 
-  function run(action: () => Promise<ActionResult>, done?: string) {
+  function run(action: () => Promise<ActionResult>, done?: string, thenGoTo?: string) {
     startTransition(async () => {
       const result = await action();
-      if (!result.ok) toast.error(result.error);
-      else if (done) toast.success(done);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      if (done) toast.success(done);
+      if (thenGoTo) router.push(thenGoTo);
     });
   }
 
@@ -61,7 +74,12 @@ export function HabitActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" disabled={pending} aria-label={`Actions for ${name}`}>
+          <Button
+            variant={triggerVariant}
+            size="icon"
+            disabled={pending}
+            aria-label={`Actions for ${name}`}
+          >
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
@@ -80,18 +98,22 @@ export function HabitActions({
                   Pause
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                disabled={!canMoveUp}
-                onSelect={() => run(() => moveHabit(id, "up"))}
-              >
-                Move up
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!canMoveDown}
-                onSelect={() => run(() => moveHabit(id, "down"))}
-              >
-                Move down
-              </DropdownMenuItem>
+              {reorderable && (
+                <>
+                  <DropdownMenuItem
+                    disabled={!canMoveUp}
+                    onSelect={() => run(() => moveHabit(id, "up"))}
+                  >
+                    Move up
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!canMoveDown}
+                    onSelect={() => run(() => moveHabit(id, "down"))}
+                  >
+                    Move down
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => run(() => setHabitArchived(id, true), "Habit archived")}
@@ -131,7 +153,7 @@ export function HabitActions({
               disabled={pending}
               onClick={() => {
                 setConfirmingDelete(false);
-                run(() => deleteHabit(id), "Habit deleted");
+                run(() => deleteHabit(id), "Habit deleted", afterDeleteHref);
               }}
             >
               Delete habit

@@ -11,6 +11,8 @@ export type HabitRecord = {
   name: string;
   description: string | null;
   color: HabitColor;
+  /** An emoji, or null. */
+  icon: string | null;
   unitLabel: string | null;
   incrementStep: number;
   definition: HabitDefinition;
@@ -60,6 +62,7 @@ function toHabitRecord(row: HabitRow): HabitRecord {
     name: row.name,
     description: row.description,
     color: toHabitColor(row.color),
+    icon: row.icon,
     unitLabel: row.unitLabel,
     incrementStep: row.incrementStep,
     definition: {
@@ -80,13 +83,10 @@ function toHabitRecord(row: HabitRow): HabitRecord {
   };
 }
 
-/** A user's habits in their chosen order, either the live ones or the archived ones. */
-export async function listHabits(
-  userId: string,
-  options: { archived: boolean },
-): Promise<HabitRecord[]> {
+/** Every habit a user has, archived or not, in their chosen order. */
+export async function listAllHabits(userId: string): Promise<HabitRecord[]> {
   const rows = await db().habit.findMany({
-    where: { userId, archivedAt: options.archived ? { not: null } : null },
+    where: { userId },
     include: withRulesAndPauses,
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });

@@ -12,6 +12,19 @@ function toEntryMap(entries: readonly CheckInEntry[]): Map<string, CheckInEntry>
   return new Map(entries.map((entry) => [makeCellKey(entry.habitId, entry.date), entry]));
 }
 
+/** Server entries with the saves this page has made since laid over them. */
+function withRecent(
+  entries: readonly CheckInEntry[],
+  recent: ReadonlyMap<string, CheckInEntry>,
+): Map<string, CheckInEntry> {
+  const merged = toEntryMap(entries);
+  for (const [key, entry] of recent) {
+    if (entry.value === 0) merged.delete(key);
+    else merged.set(key, entry);
+  }
+  return merged;
+}
+
 function without<K, V>(map: ReadonlyMap<K, V>, key: K): Map<K, V> {
   const next = new Map(map);
   next.delete(key);
@@ -25,10 +38,14 @@ function without<K, V>(map: ReadonlyMap<K, V>, key: K): Map<K, V> {
  */
 export function useCheckInStore(entries: readonly CheckInEntry[]) {
   const [saved, setSaved] = useState(() => toEntryMap(entries));
+  // Saves made since the page last asked the server for fresh data. A refresh that was already
+  // on its way when one of them landed does not know about it, so they are laid back over
+  // whatever the server sends.
+  const [recent, setRecent] = useState<ReadonlyMap<string, CheckInEntry>>(() => new Map());
   const [adopted, setAdopted] = useState(entries);
   if (adopted !== entries) {
     setAdopted(entries);
-    setSaved(toEntryMap(entries));
+    setSaved(withRecent(entries, recent));
   }
 
   const [pending, setPending] = useState<ReadonlyMap<string, PendingValue>>(() => new Map());
@@ -54,6 +71,7 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
           setSaved((current) =>
             entry.value === 0 ? without(current, key) : new Map(current).set(key, entry),
           );
+          setRecent((current) => new Map(current).set(key, entry));
         } else {
           toast.error(result.error, { id: "check-in-failed" });
         }
@@ -90,5 +108,8 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [saving]);
 
-  return { saved, pending, saving, setValue };
+  /** Call just before asking the server for fresh data: everything saved so far will be in it. */
+  const noteRefresh = useCallback(() => setRecent(new Map()), []);
+
+  return { saved, pending, saving, setValue, noteRefresh };
 }

@@ -88,6 +88,17 @@ export function formatLongDate(date: LocalDate): string {
   return `${WEEKDAYS[getWeekday(date)]} ${day} ${getMonthName(month, "long")} ${year}`;
 }
 
+/** "December". */
+export function formatMonthName(date: LocalDate): string {
+  return getMonthName(getDateParts(date).month, "long");
+}
+
+/** "30 Nov". */
+export function formatShortDate(date: LocalDate): string {
+  const { month, day } = getDateParts(date);
+  return `${day} ${getMonthName(month, "short")}`;
+}
+
 /** The column heading for a day: the weekday's first letters and the day of the month. */
 export function getDayHeading(date: LocalDate): { weekday: string; day: number } {
   return { weekday: (WEEKDAYS[getWeekday(date)] ?? "").slice(0, 2), day: getDateParts(date).day };

@@ -3,7 +3,13 @@ import { DEFAULT_HABIT_COLOR } from "@/features/habits/colors";
 import type { HabitRecord } from "@/features/habits/data";
 import { formatMinutes, parseTimeOfDay } from "@/features/habits/describe";
 import type { LocalDate, Weekday } from "@/features/habits/rules/local-date";
-import type { Measurement, RuleVersion, Schedule } from "@/features/habits/rules/types";
+import type {
+  HabitDefinition,
+  Measurement,
+  RuleVersion,
+  Schedule,
+} from "@/features/habits/rules/types";
+import { habitInputSchema } from "@/features/habits/schema";
 
 export type WindowKind = "any" | "before" | "after" | "between";
 
@@ -12,6 +18,7 @@ export type HabitFormState = {
   name: string;
   description: string;
   color: HabitColor;
+  icon: string;
   measurement: Measurement;
   target: string;
   unitLabel: string;
@@ -38,6 +45,7 @@ export function createEmptyFormState(today: LocalDate): HabitFormState {
     name: "",
     description: "",
     color: DEFAULT_HABIT_COLOR,
+    icon: "",
     measurement: "BOOLEAN",
     target: "8",
     unitLabel: "",
@@ -75,6 +83,7 @@ export function toFormState(
     name: habit.name,
     description: habit.description ?? "",
     color: habit.color,
+    icon: habit.icon ?? "",
     measurement: definition.measurement,
     target: numeric ? String(rule.target) : empty.target,
     unitLabel: habit.unitLabel ?? "",
@@ -137,6 +146,7 @@ export function toHabitInput(state: HabitFormState): unknown {
     name: state.name,
     description: state.description,
     color: state.color,
+    icon: state.icon,
     measurement: state.measurement,
     target: numeric ? toInteger(state.target) : 1,
     unitLabel: state.measurement === "COUNT" ? state.unitLabel : "",
@@ -153,5 +163,46 @@ export function toHabitInput(state: HabitFormState): unknown {
     backfillMaxDays:
       state.allowBackfill && state.limitBackfill ? toInteger(state.backfillMaxDays) : null,
     applyFrom: state.applyFrom,
+  };
+}
+
+/**
+ * The habit the form describes right now, for previewing it before it is saved. Null while
+ * the form has a mistake in it.
+ */
+export function toDraftDefinition(
+  state: HabitFormState,
+): { definition: HabitDefinition; rule: RuleVersion } | null {
+  // A habit can be previewed before it has a name.
+  const parsed = habitInputSchema.safeParse({
+    ...(toHabitInput(state) as object),
+    name: state.name.trim() || "Untitled",
+  });
+  if (!parsed.success) return null;
+  const input = parsed.data;
+  const schedule: Schedule =
+    input.schedule.type === "EVERY_N_DAYS"
+      ? { ...input.schedule, anchorDate: input.startDate }
+      : input.schedule;
+  const rule: RuleVersion = {
+    effectiveFrom: input.startDate,
+    schedule,
+    window: input.window,
+    target: input.target,
+  };
+  return {
+    rule,
+    definition: {
+      id: "draft",
+      measurement: input.measurement,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      archived: false,
+      rules: [rule],
+      pauses: [],
+      allowLate: input.allowLate,
+      allowBackfill: input.allowBackfill,
+      backfillMaxDays: input.backfillMaxDays,
+    },
   };
 }

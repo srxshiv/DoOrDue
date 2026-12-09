@@ -22,6 +22,21 @@ async function reloadWhenSaved(page: Page) {
   await page.reload();
 }
 
+/** A day as the grid names it in a cell's label, "Wednesday 2 December 2026". */
+function longDay(offsetDays: number): string {
+  const instant = new Date(Date.now() + offsetDays * 86_400_000);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("weekday")} ${part("day")} ${part("month")} ${part("year")}`;
+}
+
 function cell(page: Page, habit: string, status: string) {
   return page.getByRole("gridcell", { name: new RegExp(`^${habit}, .*, ${status}`) });
 }
@@ -80,7 +95,8 @@ test("a past day filled in later is late, and shows in both views", async ({ pag
 
   await page.getByRole("link", { name: "Previous week" }).click();
   await expect(cell(page, "Run", "Missed")).toHaveCount(7);
-  await cell(page, "Run", "Missed").first().click();
+  // A week ago is the day the Month link opens on, so it is in that month whatever today is.
+  await page.getByRole("gridcell", { name: `Run, ${longDay(-7)}, Missed` }).click();
   await expect(cell(page, "Run", "Done late")).toHaveCount(1);
   await expect(cell(page, "Run", "Missed")).toHaveCount(6);
 
@@ -124,7 +140,7 @@ test("a count habit fills up click by click and keeps every tap of a burst", asy
 test("an N-times-a-week habit is done for the week once the count is reached", async ({ page }) => {
   await signUp(page);
   await createHabit(page, "Gym", async (form) => {
-    await form.getByLabel("Repeats").selectOption("TIMES_PER_WEEK");
+    await form.getByRole("button", { name: "Times a week" }).click();
     await form.getByLabel("Times a week").fill("1");
   });
   await page.goto("/app/grid");

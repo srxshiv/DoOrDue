@@ -1,4 +1,11 @@
-import type { Measurement, Schedule, TimeWindow } from "@/features/habits/rules/types";
+import type { LocalDate } from "@/features/habits/rules/local-date";
+import { isPausedOn } from "@/features/habits/rules/schedule";
+import type {
+  HabitDefinition,
+  Measurement,
+  Schedule,
+  TimeWindow,
+} from "@/features/habits/rules/types";
 import type { ScheduleInput } from "@/features/habits/schema";
 
 export const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -76,4 +83,12 @@ export function describeAmount(
   if (measurement === "BOOLEAN") return "";
   if (measurement === "DURATION") return `${amount} min`;
   return unitLabel ? `${amount} ${unitLabel}` : String(amount);
+}
+
+/** The badge a habit wears when it is not simply running today, or null. */
+export function describeStatus(habit: HabitDefinition, today: LocalDate): string | null {
+  if (habit.archived) return "Archived";
+  if (habit.endDate !== null && habit.endDate < today) return "Ended";
+  if (habit.startDate > today) return "Not started";
+  return isPausedOn(habit, today) ? "Paused" : null;
 }

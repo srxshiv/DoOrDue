@@ -1,26 +1,45 @@
+import { Grid3x3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { GridSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
-import { listCheckIns } from "@/features/checkins/data";
+import type { CheckInEntry } from "@/features/checkins/schema";
+import { listGoals } from "@/features/goals/data";
+import { buildGoalViews, countGoals } from "@/features/goals/view";
 import { GridLegend } from "@/features/grid/components/grid-legend";
 import { GridToolbar } from "@/features/grid/components/grid-toolbar";
-import { HabitGrid, type GridHabit } from "@/features/grid/components/habit-grid";
+import { GridWorkspace, type GridHabit } from "@/features/grid/components/grid-workspace";
 import {
   buildGridHref,
   expandToWeeks,
+  formatMonthName,
   formatRangeTitle,
   parseGridView,
   resolveGridRange,
   shiftAnchor,
 } from "@/features/grid/grid-range";
-import { listHabits, type HabitRecord } from "@/features/habits/data";
+import { buildOverview } from "@/features/grid/overview";
+import type { HabitRecord } from "@/features/habits/data";
 import { describeSchedule, describeWindow } from "@/features/habits/describe";
-import { isLocalDate, type LocalDate, type WeekStart } from "@/features/habits/rules/local-date";
+import {
+  addDays,
+  isLocalDate,
+  minDate,
+  type DateRange,
+  type LocalDate,
+  type WeekStart,
+} from "@/features/habits/rules/local-date";
 import { resolveRule } from "@/features/habits/rules/schedule";
+import { loadHistories, type HabitHistoryRecord } from "@/features/progress/data";
 import { getUserNow, resolveTimeZone } from "@/lib/user-clock";
 
 export const metadata: Metadata = { title: "Grid" };
+
+/** How far back the overview's streak can reach. */
+const OVERVIEW_DAYS = 400;
 
 function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekStart): GridHabit {
   const rule = resolveRule(habit.definition, today);
@@ -29,6 +48,7 @@ function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekSta
     id: habit.id,
     name: habit.name,
     color: habit.color,
+    icon: habit.icon,
     summary: [describeSchedule(rule.schedule, weekStartsOn), describeWindow(rule.window)]
       .filter(Boolean)
       .join(" · "),
@@ -39,7 +59,23 @@ function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekSta
   };
 }
 
-export default async function GridPage({ searchParams }: PageProps<"/app/grid">) {
+function toEntries(histories: readonly HabitHistoryRecord[], range: DateRange): CheckInEntry[] {
+  return histories.flatMap(({ habit, checkIns }) =>
+    [...checkIns]
+      .filter(([date]) => date >= range.from && date <= range.to)
+      .map(([date, record]) => ({ habitId: habit.id, date, ...record })),
+  );
+}
+
+export default function GridPage({ searchParams }: PageProps<"/app/grid">) {
+  return (
+    <Suspense fallback={<GridSkeleton />}>
+      <Grid searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams">) {
   const user = await requireUser();
   const params = await searchParams;
   const timeZone = resolveTimeZone(user.timezone);
@@ -48,51 +84,72 @@ export default async function GridPage({ searchParams }: PageProps<"/app/grid">)
   const view = parseGridView(params.view);
   const anchor = isLocalDate(params.date) ? params.date : now.date;
   const range = resolveGridRange(view, anchor, user.weekStartsOn);
+  const shown = expandToWeeks(range, user.weekStartsOn);
   const previousHref = buildGridHref(view, shiftAnchor(view, anchor, -1));
   const nextHref = buildGridHref(view, shiftAnchor(view, anchor, 1));
 
-  const [habits, entries] = await Promise.all([
-    listHabits(user.id, { archived: false }),
-    listCheckIns(user.id, expandToWeeks(range, user.weekStartsOn), timeZone),
+  const overviewFrom = addDays(now.date, -OVERVIEW_DAYS);
+  const loadedFrom = minDate(overviewFrom, shown.from);
+  const [histories, goals] = await Promise.all([
+    loadHistories(user.id, timeZone, loadedFrom),
+    listGoals(user.id, timeZone, { archived: false }),
   ]);
+  const active = histories.filter((history) => !history.definition.archived);
+
+  if (active.length === 0) {
+    return (
+      <EmptyState
+        icon={Grid3x3}
+        title="Your grid is empty"
+        description="Each habit becomes a row here, with a cell to tick for every day."
+      >
+        <Button asChild size="lg">
+          <Link href="/app/habits/new">Create your first habit</Link>
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  // A goal can reach further back than the overview does; its numbers need that history too.
+  const earliestGoal = goals.reduce<LocalDate | null>(
+    (earliest, goal) =>
+      earliest === null || goal.definition.startDate < earliest
+        ? goal.definition.startDate
+        : earliest,
+    null,
+  );
+  const goalHistories =
+    earliestGoal !== null && earliestGoal < loadedFrom
+      ? await loadHistories(user.id, timeZone, earliestGoal)
+      : histories;
+  const goalCounts = countGoals(buildGoalViews(goals, goalHistories, now, user.weekStartsOn));
 
   return (
-    <>
-      <GridToolbar
-        view={view}
-        title={formatRangeTitle(view, range)}
-        anchor={anchor}
-        previousHref={previousHref}
-        nextHref={nextHref}
-      />
-
-      {habits.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-10 text-center">
-          <p className="font-medium">Your grid is empty</p>
-          <p className="text-muted-foreground max-w-sm text-sm">
-            Each habit becomes a row here, with a cell to tick for every day.
-          </p>
-          <Button asChild>
-            <Link href="/app/habits/new">Create your first habit</Link>
-          </Button>
-        </div>
-      ) : (
-        <>
-          <HabitGrid
-            key={`${range.from}:${range.to}:${timeZone}`}
-            habits={habits.map((habit) => toGridHabit(habit, now.date, user.weekStartsOn))}
-            entries={entries}
-            range={range}
-            view={view}
-            initialNow={now}
-            timeZone={timeZone}
-            weekStartsOn={user.weekStartsOn}
-            previousHref={previousHref}
-            nextHref={nextHref}
-          />
-          <GridLegend />
-        </>
-      )}
-    </>
+    <GridWorkspace
+      key={`${range.from}:${range.to}:${timeZone}`}
+      habits={active.map(({ habit }) => toGridHabit(habit, now.date, user.weekStartsOn))}
+      entries={toEntries(active, shown)}
+      range={range}
+      view={view}
+      initialNow={now}
+      timeZone={timeZone}
+      weekStartsOn={user.weekStartsOn}
+      previousHref={previousHref}
+      nextHref={nextHref}
+      overview={buildOverview(active, now, user.weekStartsOn, overviewFrom)}
+      goals={goalCounts}
+      monthName={formatMonthName(now.date)}
+      toolbar={
+        <GridToolbar
+          view={view}
+          title={formatRangeTitle(view, range)}
+          anchor={anchor}
+          previousHref={previousHref}
+          nextHref={nextHref}
+          awayFromToday={now.date < range.from || now.date > range.to}
+        />
+      }
+      footer={<GridLegend />}
+    />
   );
 }

@@ -72,6 +72,14 @@ export const habitInputSchema = z
       .max(60, "Keep the name under 60 characters"),
     description: z.string().trim().max(280, "Keep the description under 280 characters"),
     color: z.enum(HABIT_COLORS),
+    /** One emoji, or empty for none. */
+    icon: z
+      .string()
+      .trim()
+      .max(16, "Pick a single emoji")
+      .refine((value) => value === "" || /\p{Extended_Pictographic}/u.test(value), {
+        error: "Pick an emoji",
+      }),
     measurement: z.enum(MEASUREMENTS),
     target: z
       .number("Enter a target")

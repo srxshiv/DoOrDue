@@ -28,6 +28,7 @@ function toHabitData(input: HabitInput) {
     name: input.name,
     description: input.description === "" ? null : input.description,
     color: input.color,
+    icon: input.icon === "" ? null : input.icon,
     unitLabel: input.measurement === "COUNT" && input.unitLabel !== "" ? input.unitLabel : null,
     incrementStep: numeric ? input.incrementStep : 1,
     startDate: toDbDate(input.startDate),

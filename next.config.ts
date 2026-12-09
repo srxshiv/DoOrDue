@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    // Until the Today page exists, the grid is the app's home.
+    // The grid, with today's overview above it, is the app's home.
     return [{ source: "/app", destination: "/app/grid", permanent: false }];
   },
   async headers() {

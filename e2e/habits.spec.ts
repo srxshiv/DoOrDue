@@ -21,7 +21,7 @@ test("create, edit, pause, reorder, archive and delete habits", async ({ page })
   await page.getByRole("button", { name: "Count", exact: true }).click();
   await page.getByLabel("Target").fill("8");
   await page.getByLabel("Unit").fill("glasses");
-  await page.getByLabel("Repeats").selectOption("WEEKDAYS");
+  await page.getByRole("button", { name: "Days of the week" }).click();
   await page.getByRole("button", { name: "Sat" }).click();
   await page.getByRole("button", { name: "Before" }).click();
   await page.getByLabel("Window closes at").fill("21:00");
@@ -30,10 +30,13 @@ test("create, edit, pause, reorder, archive and delete habits", async ({ page })
   await expect(water).toContainText("Mon, Tue, Wed, Thu, Fri, Sat · before 21:00 · 8 glasses");
 
   await water.getByRole("link", { name: "Water" }).click();
+  await expect(page.getByRole("heading", { name: "Water", level: 1 })).toBeVisible();
+  await expect(page.getByText("Current streak")).toBeVisible();
+  await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByRole("button", { name: "Count", exact: true })).toBeDisabled();
   await expect(page.getByLabel("Target")).toHaveValue("8");
   await page.getByLabel("Target").fill("10");
-  await page.getByLabel("Repeats").selectOption("TIMES_PER_WEEK");
+  await page.getByRole("button", { name: "Times a week" }).click();
   await page.getByLabel("Times a week").fill("4");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(water).toContainText("4 times a week · before 21:00 · 10 glasses");
@@ -71,12 +74,14 @@ test("one user cannot open another user's habit", async ({ page, browser }) => {
   await page.getByLabel("Name").fill("Private");
   await page.getByRole("button", { name: "Create habit" }).click();
   await page.getByRole("link", { name: "Private" }).click();
-  await expect(page).toHaveURL(/\/edit$/);
-  const editUrl = page.url();
+  await expect(page).toHaveURL(/\/app\/habits\/[0-9a-f-]+$/);
+  const habitUrl = page.url();
 
   const other = await openSecondBrowser(browser);
   await signUp(other, "Other User");
-  await other.goto(editUrl);
-  await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(other.getByText("Private")).toHaveCount(0);
+  for (const url of [habitUrl, `${habitUrl}/edit`]) {
+    await other.goto(url);
+    await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(other.getByText("Private")).toHaveCount(0);
+  }
 });

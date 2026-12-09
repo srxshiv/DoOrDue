@@ -1,7 +1,9 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppNav } from "@/components/app-nav";
+import { AppNav, MobileNav } from "@/components/app-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { requireUser } from "@/features/auth/session";
@@ -20,26 +22,39 @@ async function TimeZoneBanner() {
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="bg-background sticky top-0 z-40 flex h-14 items-center gap-4 border-b px-4">
-        <Link href="/app" className="font-semibold tracking-tight whitespace-nowrap">
-          Do Or Due
-        </Link>
-        <Suspense>
-          <AppNav />
-        </Suspense>
-        <div className="ml-auto flex items-center gap-1">
-          <ThemeToggle />
-          <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
-            <Account />
+      <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-[100rem] items-center gap-6 px-4 sm:px-6 lg:px-10">
+          <Link href="/app" className="text-lg font-semibold tracking-tight whitespace-nowrap">
+            Do Or Due
+          </Link>
+          <Suspense>
+            <AppNav />
           </Suspense>
+          <div className="ml-auto flex items-center gap-1.5">
+            <Button asChild size="sm" className="mr-1">
+              <Link href="/app/habits/new">
+                <Plus data-icon="inline-start" />
+                Add habit
+              </Link>
+            </Button>
+            <ThemeToggle />
+            <Suspense fallback={<Skeleton className="size-9 rounded-full" />}>
+              <Account />
+            </Suspense>
+          </div>
         </div>
       </header>
       <Suspense>
         <TimeZoneBanner />
       </Suspense>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 sm:p-6">
-        <Suspense fallback={<Skeleton className="h-40 w-full" />}>{children}</Suspense>
+      {/* Each page brings its own Suspense boundary: one here would sit above the part that
+          changes when moving between pages, so it could never show a fallback for them. */}
+      <main className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-6 px-4 pt-6 pb-28 sm:px-6 md:pb-12 lg:px-10 lg:pt-8">
+        {children}
       </main>
+      <Suspense>
+        <MobileNav />
+      </Suspense>
     </div>
   );
 }

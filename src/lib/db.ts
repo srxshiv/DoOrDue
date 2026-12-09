@@ -4,7 +4,12 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { withExplicitSslMode } from "@/lib/connection-string";
 import { serverEnv } from "@/lib/env";
 
-type CachedClient = { connectionString: string; client: PrismaClient };
+type CachedClient = {
+  connectionString: string;
+  client: PrismaClient;
+  /** The generated class the client was built from. */
+  generated: typeof PrismaClient;
+};
 
 /** Bump when the pool settings below change, so a running dev server opens a new pool. */
 const POOL_VERSION = 2;
@@ -17,13 +22,14 @@ const globalForPrisma = globalThis as unknown as { prismaClient?: CachedClient }
  *
  * It is keyed by the connection string: `next dev` reloads `.env` without restarting, so
  * when DATABASE_URL changes the next call connects to the new database instead of quietly
- * carrying on with the old one.
+ * carrying on with the old one. It is also rebuilt when `prisma generate` has produced a new
+ * client class, because the old instance knows nothing of models added since.
  */
 export function db(): PrismaClient {
   const { DATABASE_URL } = serverEnv();
   const key = `${POOL_VERSION}:${DATABASE_URL}`;
   const cached = globalForPrisma.prismaClient;
-  if (cached?.connectionString === key) return cached.client;
+  if (cached?.connectionString === key && cached.generated === PrismaClient) return cached.client;
 
   // Closing the old pool lets queries already running on it finish first.
   if (cached) cached.client.$disconnect().catch(() => {});
@@ -49,7 +55,7 @@ export function db(): PrismaClient {
       connectionTimeoutMillis: 10_000,
     }),
   });
-  globalForPrisma.prismaClient = { connectionString: key, client };
+  globalForPrisma.prismaClient = { connectionString: key, client, generated: PrismaClient };
   warm(client);
   return client;
 }

@@ -159,6 +159,7 @@ describe("toFormState", () => {
       name: "Water",
       description: "Stay hydrated",
       color: "sky",
+      icon: "💧",
       unitLabel: "glasses",
       incrementStep: 2,
       definition: habit({
@@ -173,6 +174,7 @@ describe("toFormState", () => {
       name: "Water",
       description: "Stay hydrated",
       color: "sky",
+      icon: "💧",
       measurement: "COUNT",
       target: 8,
       unitLabel: "glasses",

@@ -1,4 +1,4 @@
-import { Check, Clock, X } from "lucide-react";
+import { Check, Clock, Plus, X } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 import { formatCellValue, MARK_CLASSES } from "@/features/grid/cell-style";
 import type { CellStatus } from "@/features/habits/rules/cell-state";
@@ -18,6 +18,7 @@ type GridCellProps = {
   label: string;
 };
 
+/** A partly done cell is its own small progress bar, filling from the left. */
 function getFillStyle(
   status: CellStatus,
   value: number,
@@ -26,24 +27,44 @@ function getFillStyle(
   if (status !== "partial" || target <= 0) return undefined;
   const percent = Math.round(Math.min(1, value / target) * 100);
   return {
-    backgroundImage: `linear-gradient(to top, color-mix(in oklab, var(--habit) 30%, transparent) ${percent}%, transparent ${percent}%)`,
+    backgroundImage: `linear-gradient(to right, color-mix(in oklab, var(--habit) 32%, transparent) ${percent}%, color-mix(in oklab, var(--habit) 8%, transparent) ${percent}%)`,
   };
 }
 
-function CellMark({ status, value, numeric }: Pick<GridCellProps, "status" | "value" | "numeric">) {
-  if (status === "missed") return <X className="size-3.5" strokeWidth={2.5} />;
-  if (status === "not_scheduled") return <span className="bg-border size-1 rounded-full" />;
-  if (status === "done" || status === "late" || status === "partial") {
-    if (numeric)
-      return (
-        <span className="text-[0.7rem] leading-none font-medium tabular-nums">
-          {formatCellValue(value)}
+function NumericMark({
+  status,
+  value,
+  target,
+}: Pick<GridCellProps, "status" | "value" | "target">) {
+  return (
+    <>
+      <span className="leading-none font-semibold tabular-nums">
+        {formatCellValue(value)}
+        {/* The week view has room to show the target beside the value. */}
+        <span className="hidden font-normal opacity-70 lg:group-data-[view=week]/grid:inline">
+          {" / "}
+          {formatCellValue(target)}
         </span>
-      );
+      </span>
+      {status === "late" && (
+        <Clock
+          className="bg-background text-foreground absolute -top-1.5 -right-1.5 size-3.5 rounded-full"
+          strokeWidth={2.5}
+        />
+      )}
+    </>
+  );
+}
+
+function CellMark(props: Pick<GridCellProps, "status" | "value" | "target" | "numeric">) {
+  const { status, numeric } = props;
+  if (status === "missed") return <X className="size-4" strokeWidth={2.5} />;
+  if (status === "done" || status === "late" || status === "partial") {
+    if (numeric) return <NumericMark {...props} />;
     return status === "late" ? (
-      <Clock className="size-3.5" strokeWidth={2.5} />
+      <Clock className="size-4" strokeWidth={2.5} />
     ) : (
-      <Check className="size-3.5" strokeWidth={3} />
+      <Check className="size-4" strokeWidth={3} />
     );
   }
   return null;
@@ -63,6 +84,9 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
     focused,
     label,
   } = props;
+  const empty = status === "due" || status === "not_scheduled";
+  const filled = status === "done" || status === "late" || status === "partial";
+  const Hint = numeric ? Plus : Check;
   return (
     <div
       role="gridcell"
@@ -71,19 +95,38 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
       data-column={column}
       data-status={status}
       aria-label={label}
+      title={label}
       aria-disabled={writable ? undefined : true}
       className={cn(
-        "focus-visible:ring-ring flex h-9 cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
-        startsWeek && "border-l-foreground/25",
-        isToday && "bg-muted/60",
+        "group/cell focus-visible:ring-ring flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
+        writable && "hover:bg-muted/70",
+        startsWeek && "border-l-foreground/20",
+        isToday && "bg-muted/50",
       )}
     >
       <span
         aria-hidden
         style={getFillStyle(status, value, target)}
-        className={cn("flex size-6.5 items-center justify-center rounded-md", MARK_CLASSES[status])}
+        className={cn(
+          "relative flex size-(--mark) items-center justify-center rounded-lg text-xs transition-transform group-active/cell:scale-90 group-data-[view=month]/grid:text-[0.6875rem]",
+          numeric &&
+            filled &&
+            "lg:group-data-[view=week]/grid:w-auto lg:group-data-[view=week]/grid:min-w-20 lg:group-data-[view=week]/grid:px-3",
+          MARK_CLASSES[status],
+        )}
       >
-        <CellMark status={status} value={value} numeric={numeric} />
+        <CellMark status={status} value={value} target={target} numeric={numeric} />
+        {status === "not_scheduled" && (
+          <span
+            className={cn("bg-border size-1.5 rounded-full", writable && "group-hover/cell:hidden")}
+          />
+        )}
+        {writable && empty && (
+          <Hint
+            className="text-muted-foreground hidden size-4 opacity-60 group-hover/cell:block"
+            strokeWidth={2.5}
+          />
+        )}
       </span>
     </div>
   );

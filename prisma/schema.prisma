@@ -28,6 +28,7 @@ model User {
   sessions Session[]
   accounts Account[]
   habits   Habit[]
+  goals    Goal[]
   checkIns CheckIn[]
 
   @@map("user")
@@ -107,6 +108,8 @@ model Habit {
   description   String?
   /// A palette token from src/features/habits/colors.ts.
   color         String
+  /// An emoji shown beside the name.
+  icon          String?
   /// Fixed at creation: changing it would make past values meaningless.
   measurement   MeasurementType
   unitLabel     String?         @map("unit_label")
@@ -129,9 +132,10 @@ model Habit {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  rules    HabitRule[]
-  pauses   HabitPause[]
-  checkIns CheckIn[]
+  rules     HabitRule[]
+  pauses    HabitPause[]
+  checkIns  CheckIn[]
+  goalLinks GoalHabit[]
 
   @@index([userId, archivedAt, sortOrder])
   @@map("habit")
@@ -200,4 +204,63 @@ model CheckIn {
   @@unique([habitId, localDate])
   @@index([userId, localDate])
   @@map("check_in")
+}
+
+enum GoalMetric {
+  /// Days on which a linked habit reached its target.
+  COMPLETIONS
+  /// The sum of the linked habits' check-in values: a count, or minutes.
+  AMOUNT
+  /// The share of what was due that got done, as a percentage.
+  CONSISTENCY
+  /// Progress the user records by hand; no habits are linked.
+  MANUAL
+
+  @@map("goal_metric")
+}
+
+/// Something to reach between two dates. Progress is never stored for linked goals: it is
+/// worked out from the habits' check-ins each time, so it cannot drift from what was logged.
+model Goal {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String     @map("user_id")
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  metric      GoalMetric
+  /// CONSISTENCY: a percentage from 1 to 100. Otherwise the amount to reach.
+  target      Int
+  unitLabel   String?    @map("unit_label")
+
+  /// The user's local days, inclusive.
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+
+  /// Covers every habit that is not archived, including ones created later.
+  allHabits   Boolean @default(false) @map("all_habits")
+  /// MANUAL only.
+  manualValue Int     @default(0) @map("manual_value")
+
+  pausedAt    DateTime? @map("paused_at") @db.Timestamptz(3)
+  /// Set when the user marks the goal complete themselves.
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  habits GoalHabit[]
+
+  @@index([userId, archivedAt])
+  @@map("goal")
+}
+
+model GoalHabit {
+  goalId  String @map("goal_id") @db.Uuid
+  goal    Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  habitId String @map("habit_id") @db.Uuid
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@id([goalId, habitId])
+  @@index([habitId])
+  @@map("goal_habit")
 }
