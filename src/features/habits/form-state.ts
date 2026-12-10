@@ -10,8 +10,16 @@ import type {
   Schedule,
 } from "@/features/habits/rules/types";
 import { habitInputSchema } from "@/features/habits/schema";
+import { formatDurationInput, parseDuration } from "@/lib/duration";
 
 export type WindowKind = "any" | "before" | "after" | "between";
+
+/** What the target and step start as for each kind of habit. Time is typed as "1h" or "15m". */
+const AMOUNT_DEFAULTS: Record<Measurement, { target: string; incrementStep: string }> = {
+  BOOLEAN: { target: "8", incrementStep: "1" },
+  COUNT: { target: "8", incrementStep: "1" },
+  DURATION: { target: "1h", incrementStep: "15m" },
+};
 
 /** What the habit form holds while it is being edited: numbers and dates still as typed text. */
 export type HabitFormState = {
@@ -47,9 +55,8 @@ export function createEmptyFormState(today: LocalDate): HabitFormState {
     color: DEFAULT_HABIT_COLOR,
     icon: "",
     measurement: "BOOLEAN",
-    target: "8",
+    ...AMOUNT_DEFAULTS.BOOLEAN,
     unitLabel: "",
-    incrementStep: "1",
     scheduleType: "DAILY",
     weekdays: [1, 2, 3, 4, 5],
     timesPerWeek: "3",
@@ -77,17 +84,19 @@ export function toFormState(
   const empty = createEmptyFormState(today);
   const { definition } = habit;
   const { schedule, window } = rule;
-  const numeric = definition.measurement !== "BOOLEAN";
+  const { measurement } = definition;
+  const writeAmount = measurement === "DURATION" ? formatDurationInput : String;
   return {
     ...empty,
     name: habit.name,
     description: habit.description ?? "",
     color: habit.color,
     icon: habit.icon ?? "",
-    measurement: definition.measurement,
-    target: numeric ? String(rule.target) : empty.target,
+    measurement,
+    target: measurement === "BOOLEAN" ? empty.target : writeAmount(rule.target),
     unitLabel: habit.unitLabel ?? "",
-    incrementStep: numeric ? String(habit.incrementStep) : empty.incrementStep,
+    incrementStep:
+      measurement === "BOOLEAN" ? empty.incrementStep : writeAmount(habit.incrementStep),
     scheduleType: schedule.type,
     weekdays: schedule.type === "WEEKDAYS" ? [...schedule.weekdays] : empty.weekdays,
     timesPerWeek:
@@ -122,6 +131,37 @@ function toInteger(text: string): number {
   return /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
 }
 
+/** Typed time such as "1h 30m" to minutes, or NaN. A number on its own is minutes. */
+function toMinutes(text: string): number {
+  return parseDuration(text) ?? Number.NaN;
+}
+
+/** The amount fields as they will be saved: minutes for time, or null while they make no sense. */
+export function readAmount(
+  state: HabitFormState,
+  field: "target" | "incrementStep",
+): number | null {
+  const value =
+    state.measurement === "DURATION" ? toMinutes(state[field]) : toInteger(state[field]);
+  return Number.isNaN(value) ? null : value;
+}
+
+/**
+ * Changes what the habit measures. A target or step still at the old kind's starting value
+ * moves to the new kind's, so "8" does not quietly become 8 minutes.
+ */
+export function switchMeasurement(state: HabitFormState, measurement: Measurement): HabitFormState {
+  const before = AMOUNT_DEFAULTS[state.measurement];
+  const after = AMOUNT_DEFAULTS[measurement];
+  return {
+    ...state,
+    measurement,
+    target: state.target === before.target ? after.target : state.target,
+    incrementStep:
+      state.incrementStep === before.incrementStep ? after.incrementStep : state.incrementStep,
+  };
+}
+
 function toScheduleInput(state: HabitFormState): unknown {
   switch (state.scheduleType) {
     case "DAILY":
@@ -148,9 +188,9 @@ export function toHabitInput(state: HabitFormState): unknown {
     color: state.color,
     icon: state.icon,
     measurement: state.measurement,
-    target: numeric ? toInteger(state.target) : 1,
+    target: numeric ? (readAmount(state, "target") ?? Number.NaN) : 1,
     unitLabel: state.measurement === "COUNT" ? state.unitLabel : "",
-    incrementStep: numeric ? toInteger(state.incrementStep) : 1,
+    incrementStep: numeric ? (readAmount(state, "incrementStep") ?? Number.NaN) : 1,
     schedule: toScheduleInput(state),
     window: {
       startMin: usesStart ? (parseTimeOfDay(state.windowStart) ?? Number.NaN) : null,

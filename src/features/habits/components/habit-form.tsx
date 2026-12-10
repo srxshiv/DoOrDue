@@ -14,12 +14,19 @@ import { createHabit, updateHabit } from "@/features/habits/actions";
 import { HABIT_COLORS } from "@/features/habits/colors";
 import { HabitPreview } from "@/features/habits/components/habit-preview";
 import { WEEKDAY_NAMES } from "@/features/habits/describe";
-import { toHabitInput, type HabitFormState, type WindowKind } from "@/features/habits/form-state";
+import {
+  readAmount,
+  switchMeasurement,
+  toHabitInput,
+  type HabitFormState,
+  type WindowKind,
+} from "@/features/habits/form-state";
 import { HABIT_ICONS } from "@/features/habits/icons";
 import type { LocalDate, Weekday, WeekStart } from "@/features/habits/rules/local-date";
 import type { Measurement, Schedule } from "@/features/habits/rules/types";
 import { habitInputSchema } from "@/features/habits/schema";
 import { collectFieldErrors } from "@/lib/action-result";
+import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type HabitFormProps = {
@@ -35,7 +42,12 @@ type Option<T extends string> = { value: T; label: string };
 const MEASUREMENT_OPTIONS: (Option<Measurement> & { icon: LucideIcon; hint: string })[] = [
   { value: "BOOLEAN", label: "Yes / no", icon: SquareCheck, hint: "Tick it off when it is done." },
   { value: "COUNT", label: "Count", icon: Hash, hint: "Reach a number, like 8 glasses." },
-  { value: "DURATION", label: "Duration", icon: Timer, hint: "Spend minutes, like 30 of reading." },
+  {
+    value: "DURATION",
+    label: "Duration",
+    icon: Timer,
+    hint: "Time spent, like 3 hours of study. Has a clock.",
+  },
 ];
 
 const SCHEDULE_OPTIONS: Option<Schedule["type"]>[] = [
@@ -65,6 +77,22 @@ function toggle<T>(values: readonly T[], value: T): T[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
+/** "= 1 h 30 min each day it is due" for time, so it is clear how the typing was read. */
+function describeAmountField(
+  state: HabitFormState,
+  field: "target" | "incrementStep",
+  purpose: string,
+): string {
+  if (state.measurement !== "DURATION") {
+    return field === "target"
+      ? "For each day it is due."
+      : "How much a tap on the grid counts for.";
+  }
+  const minutes = readAmount(state, field);
+  if (minutes === null || minutes === 0) return "Like 2h, 45m or 1h 30m.";
+  return `= ${formatDuration(minutes)} ${purpose}.`;
+}
+
 function hasCustomCheckInRules(state: HabitFormState): boolean {
   return !state.allowLate || !state.allowBackfill || state.limitBackfill;
 }
@@ -77,6 +105,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
   const [pending, startTransition] = useTransition();
   const editing = habitId !== null;
   const numeric = state.measurement !== "BOOLEAN";
+  const time = state.measurement === "DURATION";
   const weekdayOrder = Array.from(
     { length: 7 },
     (_, index) => ((index + weekStartsOn) % 7) as Weekday,
@@ -189,7 +218,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
                 aria-label={label}
                 aria-pressed={state.measurement === value}
                 disabled={editing}
-                onClick={() => set("measurement", value)}
+                onClick={() => setState((current) => switchMeasurement(current, value))}
                 className="border-input focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-muted/60 hover:bg-muted/40 flex flex-col gap-1.5 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 aria-pressed:ring-1 aria-pressed:ring-current"
               >
                 <span className="flex items-center gap-2 font-medium">
@@ -204,14 +233,16 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           {numeric && (
             <div className="grid gap-4 sm:grid-cols-3">
               <Field
-                label={state.measurement === "DURATION" ? "Target minutes" : "Target"}
+                label="Target"
                 htmlFor="target"
-                hint="For each day it is due."
+                hint={describeAmountField(state, "target", "each day it is due")}
                 error={errors.target}
               >
                 <Input
                   id="target"
-                  inputMode="numeric"
+                  inputMode={time ? "text" : "numeric"}
+                  placeholder={time ? "1h 30m" : undefined}
+                  autoComplete="off"
                   value={state.target}
                   aria-invalid={errors.target ? true : undefined}
                   onChange={(event) => set("target", event.target.value)}
@@ -231,12 +262,14 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
               <Field
                 label="One click adds"
                 htmlFor="incrementStep"
-                hint="How much a tap on the grid counts for."
+                hint={describeAmountField(state, "incrementStep", "for each tap on the grid")}
                 error={errors.incrementStep}
               >
                 <Input
                   id="incrementStep"
-                  inputMode="numeric"
+                  inputMode={time ? "text" : "numeric"}
+                  placeholder={time ? "15m" : undefined}
+                  autoComplete="off"
                   value={state.incrementStep}
                   aria-invalid={errors.incrementStep ? true : undefined}
                   onChange={(event) => set("incrementStep", event.target.value)}

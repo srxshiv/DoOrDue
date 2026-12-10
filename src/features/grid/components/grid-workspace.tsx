@@ -10,8 +10,12 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { AmountEditor } from "@/features/checkins/components/amount-editor";
 import { describeDenial } from "@/features/checkins/messages";
 import type { CheckInEntry } from "@/features/checkins/schema";
 import { STATUS_LABELS } from "@/features/grid/cell-style";
@@ -35,7 +39,11 @@ import {
 } from "@/features/habits/rules/local-date";
 import type { CheckInRecord, HabitDefinition } from "@/features/habits/rules/types";
 import { createSegmentFinder } from "@/features/habits/rules/weeks";
-import { MAX_CHECK_IN_VALUE } from "@/features/habits/schema";
+import { canWriteCheckIn } from "@/features/habits/rules/write-policy";
+import { getMaxCheckInValue } from "@/features/habits/schema";
+import { ClockButton } from "@/features/timers/components/clock-button";
+import { formatDurationInput, getBareUnit } from "@/lib/duration";
+import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type GridHabit = {
@@ -45,10 +53,12 @@ export type GridHabit = {
   icon: string | null;
   /** "Every day · before 09:00". */
   summary: string;
-  /** "glasses", "min", or empty for a yes/no habit. */
+  /** "glasses", or empty. */
   unit: string;
   incrementStep: number;
   definition: HabitDefinition;
+  /** When the habit's clock started, as an ISO instant, or null when it is not running. */
+  timerStartedAt: string | null;
 };
 
 type GridWorkspaceProps = {
@@ -73,6 +83,8 @@ type GridWorkspaceProps = {
 
 type Position = { row: number; column: number };
 type Change = "advance" | "retreat" | "clear";
+/** A cell whose exact amount is being typed. */
+type Editing = Position & { text: string; selectText: boolean };
 
 const NO_RECORDS: ReadonlyMap<LocalDate, CheckInRecord> = new Map();
 const REFRESH_AFTER_HIDDEN_MS = 30_000;
@@ -90,10 +102,18 @@ function readPosition(target: EventTarget): Position | null {
 
 function describeCell(habit: GridHabit, cell: CellState): string {
   const parts = [habit.name, formatLongDate(cell.date), STATUS_LABELS[cell.status]];
-  if (habit.definition.measurement !== "BOOLEAN" && cell.status !== "inactive") {
+  const { measurement } = habit.definition;
+  if (measurement === "DURATION" && cell.status !== "inactive") {
+    parts.push(`${formatDuration(cell.value)} of ${formatDuration(cell.target)}`);
+  } else if (measurement === "COUNT" && cell.status !== "inactive") {
     parts.push(`${cell.value} of ${cell.target}${habit.unit ? ` ${habit.unit}` : ""}`);
   }
   return parts.join(", ");
+}
+
+/** A key that starts typing an amount into a cell, as in a spreadsheet. */
+function isAmountKey(key: string): boolean {
+  return /^[0-9.:]$/.test(key);
 }
 
 function TallyMark({ tally, className }: { tally: Tally; className?: string }) {
@@ -134,7 +154,10 @@ export function GridWorkspace(props: GridWorkspaceProps) {
   const router = useRouter();
   const gridRef = useRef<HTMLDivElement>(null);
   const now = useTickingNow(initialNow, timeZone);
-  const { saved, pending, saving, setValue, noteRefresh } = useCheckInStore(entries);
+  const { saved, pending, saving, setValue, noteRefresh, applySaved } = useCheckInStore(
+    entries,
+    () => router.refresh(),
+  );
 
   const { from, to } = range;
   const days = useMemo(() => eachDay({ from, to }), [from, to]);
@@ -203,13 +226,42 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       toast.error(describeDenial(cell.write.reason), { id: "check-in-denied" });
       return;
     }
-    const numeric = habit.definition.measurement !== "BOOLEAN";
+    const { measurement } = habit.definition;
     let next: number;
     if (change === "clear") next = 0;
-    else if (!numeric) next = change === "retreat" || cell.value > 0 ? 0 : 1;
+    else if (measurement === "BOOLEAN") next = change === "retreat" || cell.value > 0 ? 0 : 1;
     else if (change === "retreat") next = Math.max(0, cell.value - habit.incrementStep);
-    else next = Math.min(MAX_CHECK_IN_VALUE, cell.value + habit.incrementStep);
+    else next = Math.min(getMaxCheckInValue(measurement), cell.value + habit.incrementStep);
     if (next !== cell.value) setValue(habit.id, cell.date, next);
+  }
+
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const editedCell = useRef<HTMLElement | null>(null);
+
+  /** Opens the exact-amount editor on a count or time cell. False for a yes/no habit. */
+  function openEditor(position: Position, typed?: string): boolean {
+    const habit = habits[position.row];
+    const cell = rows[position.row]?.cells[position.column];
+    if (!habit || !cell || habit.definition.measurement === "BOOLEAN") return false;
+    if (!cell.write.allowed) {
+      toast.error(describeDenial(cell.write.reason), { id: "check-in-denied" });
+      return true;
+    }
+    editedCell.current =
+      gridRef.current?.querySelector<HTMLElement>(
+        `[data-row="${position.row}"][data-column="${position.column}"]`,
+      ) ?? null;
+    const time = habit.definition.measurement === "DURATION";
+    const current = time ? formatDurationInput(cell.value) : String(cell.value);
+    setFocus(position);
+    setEditing({ ...position, text: typed ?? current, selectText: typed === undefined });
+    return true;
+  }
+
+  function closeEditor() {
+    if (!editing) return;
+    setEditing(null);
+    moveFocus(editing.row, editing.column);
   }
 
   function moveFocus(row: number, column: number) {
@@ -228,6 +280,12 @@ export function GridWorkspace(props: GridWorkspaceProps) {
     if (!position) return;
     setFocus(position);
     changeCell(position, event.shiftKey ? "retreat" : "advance");
+  }
+
+  function onContextMenu(event: MouseEvent<HTMLDivElement>) {
+    const position = readPosition(event.target);
+    // A yes/no cell has no amount, so it keeps the browser's own menu.
+    if (position && openEditor(position)) event.preventDefault();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -274,8 +332,11 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       case "Delete":
         changeCell(position, "clear");
         break;
+      case "F2":
+        if (!openEditor(position)) return;
+        break;
       default:
-        return;
+        if (!isAmountKey(event.key) || !openEditor(position, event.key)) return;
     }
     event.preventDefault();
   }
@@ -311,6 +372,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
           aria-busy={saving}
           className="w-max min-w-full text-sm"
           onClick={onClick}
+          onContextMenu={onContextMenu}
           onKeyDown={onKeyDown}
         >
           <div
@@ -396,6 +458,18 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                     {habit.summary}
                   </span>
                 </span>
+                {habit.definition.measurement === "DURATION" && (
+                  <ClockButton
+                    habitId={habit.id}
+                    name={habit.name}
+                    startedAt={habit.timerStartedAt}
+                    canStart={canWriteCheckIn(habit.definition, now.date, now).allowed}
+                    onStopped={applySaved}
+                    // A phone's name column is too narrow to share. There the header shows a
+                    // running clock, and the habit's page starts one.
+                    className="ml-auto max-sm:hidden"
+                  />
+                )}
               </div>
               {rows[row]?.cells.map((cell, column) => (
                 <GridCell
@@ -406,6 +480,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   value={cell.value}
                   target={cell.target}
                   numeric={habit.definition.measurement !== "BOOLEAN"}
+                  time={habit.definition.measurement === "DURATION"}
                   isToday={cell.isToday}
                   startsWeek={column > 0 && getWeekday(cell.date) === weekStartsOn}
                   writable={cell.write.allowed}
@@ -458,7 +533,64 @@ export function GridWorkspace(props: GridWorkspaceProps) {
           </div>
         </div>
       </div>
+      <CellEditor
+        editing={editing}
+        habit={editing ? habits[editing.row] : undefined}
+        cell={editing ? rows[editing.row]?.cells[editing.column] : undefined}
+        anchor={editedCell}
+        onSave={(habit, cell, value) => {
+          if (value !== cell.value) setValue(habit.id, cell.date, value);
+          closeEditor();
+        }}
+        onClose={closeEditor}
+      />
       {footer}
     </>
+  );
+}
+
+type CellEditorProps = {
+  editing: Editing | null;
+  habit: GridHabit | undefined;
+  cell: CellState | undefined;
+  anchor: RefObject<HTMLElement | null>;
+  onSave: (habit: GridHabit, cell: CellState, value: number) => void;
+  onClose: () => void;
+};
+
+/** A cell's exact amount, typed rather than tapped out step by step. */
+function CellEditor({ editing, habit, cell, anchor, onSave, onClose }: CellEditorProps) {
+  const open = editing !== null && habit !== undefined && cell !== undefined;
+  const time = habit?.definition.measurement === "DURATION";
+  return (
+    <Popover open={open} onOpenChange={(next) => !next && onClose()}>
+      <PopoverAnchor virtualRef={anchor} />
+      <PopoverContent
+        className="w-72 p-4"
+        // Focus goes back to the cell, which the grid does itself.
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        {open && (
+          <AmountEditor
+            key={`${editing.row}:${editing.column}`}
+            kind={time ? "time" : "count"}
+            bareUnit={getBareUnit(cell.target)}
+            initialText={editing.text}
+            selectInitial={editing.selectText}
+            label={`${habit.name}, ${formatLongDate(cell.date)}`}
+            unit={habit.unit}
+            submitLabel="Save"
+            max={getMaxCheckInValue(habit.definition.measurement)}
+            onSubmit={(value) => onSave(habit, cell, value)}
+          >
+            {cell.value > 0 && (
+              <Button type="button" variant="outline" onClick={() => onSave(habit, cell, 0)}>
+                Clear
+              </Button>
+            )}
+          </AmountEditor>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -71,7 +71,7 @@ import {
   resolvePeriodRange,
   type ProgressQuery,
 } from "@/features/progress/period";
-import { formatRate, pluralize } from "@/lib/format";
+import { formatDuration, formatRate, pluralize } from "@/lib/format";
 import { getUserNow, resolveTimeZone } from "@/lib/user-clock";
 import { cn } from "@/lib/utils";
 
@@ -401,8 +401,10 @@ function Overview({ query, range, histories, now, weekStartsOn }: Context) {
 function describeAmount(history: HabitHistoryRecord, value: number, target: number): string {
   const { habit, definition } = history;
   if (definition.measurement === "BOOLEAN") return "";
-  const unit = definition.measurement === "DURATION" ? "min" : (habit.unitLabel ?? "");
-  return [`${value} of ${target}`, unit].filter(Boolean).join(" ");
+  if (definition.measurement === "DURATION") {
+    return `${formatDuration(value)} of ${formatDuration(target)}`;
+  }
+  return [`${value} of ${target}`, habit.unitLabel].filter(Boolean).join(" ");
 }
 
 /** The month around `focus`, as whole weeks, with each day's habits. */

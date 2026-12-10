@@ -46,6 +46,7 @@ import { HistoryCalendar } from "@/features/stats/components/history-calendar";
 import { StatTiles } from "@/features/stats/components/stat-tiles";
 import { WeeklyChart, type WeeklyPoint } from "@/features/stats/components/weekly-chart";
 import { summarizeHabit, type WeekSummary } from "@/features/stats/habit-stats";
+import { getTimerStart } from "@/features/timers/data";
 import { formatRate, pluralize } from "@/lib/format";
 import { getUserNow, resolveTimeZone } from "@/lib/user-clock";
 
@@ -126,9 +127,10 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
   const timeZone = resolveTimeZone(user.timezone);
   const now = getUserNow(user.timezone);
   const { weekStartsOn } = user;
-  const [checkIns, goals] = await Promise.all([
+  const [checkIns, goals, timerStartedAt] = await Promise.all([
     listHabitCheckIns(user.id, habit.id, timeZone),
     loadLinkedGoals(user.id, habit, timeZone, now, weekStartsOn),
+    getTimerStart(user.id, habit.id),
   ]);
 
   const { definition } = habit;
@@ -153,12 +155,7 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
     describeAmount(definition.measurement, rule.target, habit.unitLabel),
   ].filter(Boolean);
   const status = describeStatus(definition, now.date);
-  const unit =
-    definition.measurement === "DURATION"
-      ? "min"
-      : definition.measurement === "COUNT"
-        ? (habit.unitLabel ?? "")
-        : "";
+  const unit = definition.measurement === "COUNT" ? (habit.unitLabel ?? "") : "";
 
   return (
     <div data-habit-color={habit.color} className="flex flex-col gap-6">
@@ -214,6 +211,7 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
         {today && (
           <TodayCheckIn
             habitId={habit.id}
+            name={habit.name}
             date={now.date}
             measurement={definition.measurement}
             value={today.value}
@@ -222,6 +220,7 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
             unit={unit}
             statusLabel={STATUS_LABELS[today.status]}
             denial={today.write.allowed ? null : describeDenial(today.write.reason)}
+            timerStartedAt={timerStartedAt}
           />
         )}
         <div className="lg:col-span-2">

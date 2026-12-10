@@ -2,6 +2,7 @@ import { Check, Clock, Plus, X } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 import { formatCellValue, MARK_CLASSES } from "@/features/grid/cell-style";
 import type { CellStatus } from "@/features/habits/rules/cell-state";
+import { formatCompactDuration } from "@/lib/duration";
 import { cn } from "@/lib/utils";
 
 type GridCellProps = {
@@ -11,6 +12,8 @@ type GridCellProps = {
   value: number;
   target: number;
   numeric: boolean;
+  /** Values are minutes, shown as "2h30". */
+  time: boolean;
   isToday: boolean;
   startsWeek: boolean;
   writable: boolean;
@@ -35,15 +38,17 @@ function NumericMark({
   status,
   value,
   target,
-}: Pick<GridCellProps, "status" | "value" | "target">) {
+  time,
+}: Pick<GridCellProps, "status" | "value" | "target" | "time">) {
+  const format = time ? formatCompactDuration : formatCellValue;
   return (
     <>
       <span className="leading-none font-semibold tabular-nums">
-        {formatCellValue(value)}
+        {format(value)}
         {/* The week view has room to show the target beside the value. */}
         <span className="hidden font-normal opacity-70 lg:group-data-[view=week]/grid:inline">
           {" / "}
-          {formatCellValue(target)}
+          {format(target)}
         </span>
       </span>
       {status === "late" && (
@@ -56,7 +61,7 @@ function NumericMark({
   );
 }
 
-function CellMark(props: Pick<GridCellProps, "status" | "value" | "target" | "numeric">) {
+function CellMark(props: Pick<GridCellProps, "status" | "value" | "target" | "numeric" | "time">) {
   const { status, numeric } = props;
   if (status === "missed") return <X className="size-4" strokeWidth={2.5} />;
   if (status === "done" || status === "late" || status === "partial") {
@@ -78,6 +83,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
     value,
     target,
     numeric,
+    time,
     isToday,
     startsWeek,
     writable,
@@ -115,7 +121,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
           MARK_CLASSES[status],
         )}
       >
-        <CellMark status={status} value={value} target={target} numeric={numeric} />
+        <CellMark status={status} value={value} target={target} numeric={numeric} time={time} />
         {status === "not_scheduled" && (
           <span
             className={cn("bg-border size-1.5 rounded-full", writable && "group-hover/cell:hidden")}

@@ -5,6 +5,12 @@ import { isLocalDate, type LocalDate } from "@/features/habits/rules/local-date"
 export const MEASUREMENTS = ["BOOLEAN", "COUNT", "DURATION"] as const;
 export const MAX_CHECK_IN_VALUE = 100_000;
 export const MAX_HABITS = 100;
+export const MINUTES_PER_DAY = 24 * 60;
+
+/** The most one day can hold: a day of time, or a count kept to a sane size. */
+export function getMaxCheckInValue(measurement: (typeof MEASUREMENTS)[number]): number {
+  return measurement === "DURATION" ? MINUTES_PER_DAY : MAX_CHECK_IN_VALUE;
+}
 
 function toSortedUnique<T extends number>(values: T[]): T[] {
   return [...new Set(values)].sort((a, b) => a - b);
@@ -120,6 +126,13 @@ export const habitInputSchema = z
         code: "custom",
         path: ["target"],
         message: "A yes/no habit has no target",
+      });
+    }
+    if (input.measurement === "DURATION" && input.target > MINUTES_PER_DAY) {
+      context.addIssue({
+        code: "custom",
+        path: ["target"],
+        message: "A day has only 24 hours",
       });
     }
     if (input.incrementStep > input.target) {

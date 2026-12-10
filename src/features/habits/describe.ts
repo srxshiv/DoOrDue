@@ -7,6 +7,7 @@ import type {
   TimeWindow,
 } from "@/features/habits/rules/types";
 import type { ScheduleInput } from "@/features/habits/schema";
+import { formatDuration } from "@/lib/format";
 
 export const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -74,14 +75,14 @@ export function describeWindow(window: TimeWindow): string {
   return "";
 }
 
-/** "8 glasses", "30 min", or empty for a yes/no habit. */
+/** "8 glasses", "30 min", "2 h 30 min", or empty for a yes/no habit. */
 export function describeAmount(
   measurement: Measurement,
   amount: number,
   unitLabel: string | null,
 ): string {
   if (measurement === "BOOLEAN") return "";
-  if (measurement === "DURATION") return `${amount} min`;
+  if (measurement === "DURATION") return formatDuration(amount);
   return unitLabel ? `${amount} ${unitLabel}` : String(amount);
 }
 

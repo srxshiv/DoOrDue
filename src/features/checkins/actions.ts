@@ -7,6 +7,7 @@ import { getHabit } from "@/features/habits/data";
 import { toLocalDateTime } from "@/features/habits/rules/clock";
 import { resolveRule } from "@/features/habits/rules/schedule";
 import { canWriteCheckIn } from "@/features/habits/rules/write-policy";
+import { getMaxCheckInValue } from "@/features/habits/schema";
 import { fail, succeed, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { toDbDate } from "@/lib/db-date";
@@ -26,8 +27,13 @@ export async function setCheckIn(input: unknown): Promise<ActionResult<CheckInEn
 
   const habit = await getHabit(user.id, habitId);
   if (!habit) return fail("That habit no longer exists.");
-  if (habit.definition.measurement === "BOOLEAN" && value > 1)
-    return fail("That check-in could not be saved.");
+  const { measurement } = habit.definition;
+  if (measurement === "BOOLEAN" && value > 1) return fail("That check-in could not be saved.");
+  if (value > getMaxCheckInValue(measurement)) {
+    return fail(
+      measurement === "DURATION" ? "A day has only 24 hours." : "That number is too large.",
+    );
+  }
 
   const timeZone = resolveTimeZone(user.timezone);
   const instant = new Date();

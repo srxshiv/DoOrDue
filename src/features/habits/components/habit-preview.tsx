@@ -1,6 +1,6 @@
 import { formatShortDate, getDayHeading } from "@/features/grid/grid-range";
 import { describeSchedule, describeWindow } from "@/features/habits/describe";
-import { toDraftDefinition, type HabitFormState } from "@/features/habits/form-state";
+import { readAmount, toDraftDefinition, type HabitFormState } from "@/features/habits/form-state";
 import {
   addDays,
   eachDay,
@@ -10,6 +10,7 @@ import {
 } from "@/features/habits/rules/local-date";
 import { getExpectation } from "@/features/habits/rules/schedule";
 import type { Expectation } from "@/features/habits/rules/types";
+import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type HabitPreviewProps = {
@@ -26,8 +27,13 @@ const EXPECTATION_HINTS: Record<Expectation, string> = {
 
 function describeTracking(state: HabitFormState): string {
   if (state.measurement === "BOOLEAN") return "A tick on each day it is due";
-  const unit = state.measurement === "DURATION" ? "min" : state.unitLabel.trim();
-  const amount = [state.target.trim() || "?", unit].filter(Boolean).join(" ");
+  if (state.measurement === "DURATION") {
+    const target = readAmount(state, "target");
+    const step = readAmount(state, "incrementStep");
+    const write = (minutes: number | null) => (minutes === null ? "?" : formatDuration(minutes));
+    return `${write(target)} a day · a clock, or ${write(step)} a click`;
+  }
+  const amount = [state.target.trim() || "?", state.unitLabel.trim()].filter(Boolean).join(" ");
   return `${amount} a day · each click adds ${state.incrementStep.trim() || "?"}`;
 }
 

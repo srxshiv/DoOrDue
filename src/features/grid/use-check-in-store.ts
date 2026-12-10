@@ -36,7 +36,11 @@ function without<K, V>(map: ReadonlyMap<K, V>, key: K): Map<K, V> {
  * still on their way. A change shows at once and is saved in the background; if the server
  * refuses it, the cell goes back and a message says why.
  */
-export function useCheckInStore(entries: readonly CheckInEntry[]) {
+export function useCheckInStore(
+  entries: readonly CheckInEntry[],
+  /** Called when a save lands after the grid was left, so the page now showing can catch up. */
+  onSavedAfterLeaving?: () => void,
+) {
   const [saved, setSaved] = useState(() => toEntryMap(entries));
   // Saves made since the page last asked the server for fresh data. A refresh that was already
   // on its way when one of them landed does not know about it, so they are laid back over
@@ -51,12 +55,24 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
   const [pending, setPending] = useState<ReadonlyMap<string, PendingValue>>(() => new Map());
   const desired = useRef(new Map<string, number>());
   const inFlight = useRef(new Set<string>());
+  const mounted = useRef(true);
+  const afterLeaving = useRef(onSavedAfterLeaving);
+  useEffect(() => {
+    afterLeaving.current = onSavedAfterLeaving;
+  });
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const send = useCallback(async (habitId: string, date: LocalDate) => {
     const key = makeCellKey(habitId, date);
     if (inFlight.current.has(key)) return;
 
     inFlight.current.add(key);
+    let savedAny = false;
     try {
       for (;;) {
         const value = desired.current.get(key);
@@ -67,6 +83,7 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
         );
 
         if (result.ok) {
+          savedAny = true;
           const entry = result.data;
           setSaved((current) =>
             entry.value === 0 ? without(current, key) : new Map(current).set(key, entry),
@@ -84,6 +101,8 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
       }
     } finally {
       inFlight.current.delete(key);
+      // Moving to another week or to the month view drew that page without this save.
+      if (savedAny && !mounted.current) afterLeaving.current?.();
     }
   }, []);
 
@@ -111,5 +130,14 @@ export function useCheckInStore(entries: readonly CheckInEntry[]) {
   /** Call just before asking the server for fresh data: everything saved so far will be in it. */
   const noteRefresh = useCallback(() => setRecent(new Map()), []);
 
-  return { saved, pending, saving, setValue, noteRefresh };
+  /** Takes in a value saved some other way, such as by stopping a clock. */
+  const applySaved = useCallback((entry: CheckInEntry) => {
+    const key = makeCellKey(entry.habitId, entry.date);
+    setSaved((current) =>
+      entry.value === 0 ? without(current, key) : new Map(current).set(key, entry),
+    );
+    setRecent((current) => new Map(current).set(key, entry));
+  }, []);
+
+  return { saved, pending, saving, setValue, noteRefresh, applySaved };
 }

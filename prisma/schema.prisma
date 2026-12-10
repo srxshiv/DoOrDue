@@ -30,6 +30,7 @@ model User {
   habits   Habit[]
   goals    Goal[]
   checkIns CheckIn[]
+  timers   HabitTimer[]
 
   @@map("user")
 }
@@ -136,6 +137,7 @@ model Habit {
   pauses    HabitPause[]
   checkIns  CheckIn[]
   goalLinks GoalHabit[]
+  timer     HabitTimer?
 
   @@index([userId, archivedAt, sortOrder])
   @@map("habit")
@@ -204,6 +206,18 @@ model CheckIn {
   @@unique([habitId, localDate])
   @@index([userId, localDate])
   @@map("check_in")
+}
+
+/// A clock running on a habit measured in time. Stopping it adds the time to a check-in.
+model HabitTimer {
+  habitId   String   @id @map("habit_id") @db.Uuid
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt DateTime @map("started_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("habit_timer")
 }
 
 enum GoalMetric {

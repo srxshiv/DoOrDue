@@ -48,7 +48,8 @@ export function GridLegend() {
       </ul>
       <p className="hidden lg:block">
         <Key>Click</Key> or <Key>Space</Key> to tick or add · <Key>Shift</Key>+<Key>Click</Key> or{" "}
-        <Key>−</Key> to take away · <Key>⌫</Key> to clear · arrow keys to move
+        <Key>−</Key> to take away · <Key>⌫</Key> to clear · type a number or right-click for an
+        exact amount · arrow keys to move
       </p>
     </div>
   );

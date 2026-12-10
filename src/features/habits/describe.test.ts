@@ -61,5 +61,7 @@ describe("describeAmount", () => {
     expect(describeAmount("COUNT", 8, "glasses")).toBe("8 glasses");
     expect(describeAmount("COUNT", 8, null)).toBe("8");
     expect(describeAmount("DURATION", 30, null)).toBe("30 min");
+    expect(describeAmount("DURATION", 300, null)).toBe("5 h");
+    expect(describeAmount("DURATION", 150, null)).toBe("2 h 30 min");
   });
 });

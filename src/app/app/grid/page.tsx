@@ -34,6 +34,7 @@ import {
 } from "@/features/habits/rules/local-date";
 import { resolveRule } from "@/features/habits/rules/schedule";
 import { loadHistories, type HabitHistoryRecord } from "@/features/progress/data";
+import { listRunningTimers } from "@/features/timers/data";
 import { getUserNow, resolveTimeZone } from "@/lib/user-clock";
 
 export const metadata: Metadata = { title: "Grid" };
@@ -41,7 +42,12 @@ export const metadata: Metadata = { title: "Grid" };
 /** How far back the overview's streak can reach. */
 const OVERVIEW_DAYS = 400;
 
-function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekStart): GridHabit {
+function toGridHabit(
+  habit: HabitRecord,
+  today: LocalDate,
+  weekStartsOn: WeekStart,
+  timerStartedAt: string | null,
+): GridHabit {
   const rule = resolveRule(habit.definition, today);
   const { measurement } = habit.definition;
   return {
@@ -52,10 +58,10 @@ function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekSta
     summary: [describeSchedule(rule.schedule, weekStartsOn), describeWindow(rule.window)]
       .filter(Boolean)
       .join(" · "),
-    unit:
-      measurement === "DURATION" ? "min" : measurement === "COUNT" ? (habit.unitLabel ?? "") : "",
+    unit: measurement === "COUNT" ? (habit.unitLabel ?? "") : "",
     incrementStep: habit.incrementStep,
     definition: habit.definition,
+    timerStartedAt,
   };
 }
 
@@ -90,10 +96,12 @@ async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams
 
   const overviewFrom = addDays(now.date, -OVERVIEW_DAYS);
   const loadedFrom = minDate(overviewFrom, shown.from);
-  const [histories, goals] = await Promise.all([
+  const [histories, goals, timers] = await Promise.all([
     loadHistories(user.id, timeZone, loadedFrom),
     listGoals(user.id, timeZone, { archived: false }),
+    listRunningTimers(user.id),
   ]);
+  const timerStarts = new Map(timers.map((timer) => [timer.habitId, timer.startedAt]));
   const active = histories.filter((history) => !history.definition.archived);
 
   if (active.length === 0) {
@@ -127,7 +135,9 @@ async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams
   return (
     <GridWorkspace
       key={`${range.from}:${range.to}:${timeZone}`}
-      habits={active.map(({ habit }) => toGridHabit(habit, now.date, user.weekStartsOn))}
+      habits={active.map(({ habit }) =>
+        toGridHabit(habit, now.date, user.weekStartsOn, timerStarts.get(habit.id) ?? null),
+      )}
       entries={toEntries(active, shown)}
       range={range}
       view={view}

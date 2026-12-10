@@ -159,6 +159,10 @@ export async function setHabitArchived(id: unknown, archived: boolean): Promise<
     data: { archivedAt: archived ? new Date() : null },
   });
   if (count === 0) return fail(NOT_FOUND);
+  // An archived habit takes no more time, so a clock left running on it goes too.
+  if (archived) {
+    await db().habitTimer.deleteMany({ where: { habitId: parsedId.data, userId: user.id } });
+  }
 
   refresh();
   return succeed();
@@ -189,7 +193,11 @@ export async function pauseHabit(id: unknown): Promise<ActionResult> {
   const today = getUserNow(user.timezone).date;
   if (isPausedOn(habit.definition, today)) return fail("This habit is already paused.");
 
-  await db().habitPause.create({ data: { habitId: habit.id, startDate: toDbDate(today) } });
+  await db().$transaction([
+    db().habitPause.create({ data: { habitId: habit.id, startDate: toDbDate(today) } }),
+    // Paused from today, the habit takes no time today, so a running clock would have nowhere to go.
+    db().habitTimer.deleteMany({ where: { habitId: habit.id, userId: user.id } }),
+  ]);
   refresh();
   return succeed();
 }

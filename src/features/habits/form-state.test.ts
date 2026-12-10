@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { HabitRecord } from "@/features/habits/data";
-import { createEmptyFormState, toFormState, toHabitInput } from "@/features/habits/form-state";
+import {
+  createEmptyFormState,
+  switchMeasurement,
+  toFormState,
+  toHabitInput,
+} from "@/features/habits/form-state";
 import { d, habit, rule } from "@/features/habits/rules/test-helpers";
 import { habitInputSchema } from "@/features/habits/schema";
 
@@ -57,6 +62,25 @@ describe("toHabitInput with habitInputSchema", () => {
 
   it.each(["", "abc", "0", "2.5", "-3"])("rejects the target %s", (target) => {
     expect(errorPaths({ ...valid, measurement: "COUNT", target })).toContain("target");
+  });
+
+  it("reads a duration habit's target and step as typed time", () => {
+    const result = parse({
+      ...valid,
+      measurement: "DURATION",
+      target: "5h",
+      incrementStep: "30m",
+    });
+    expect(result.data).toMatchObject({ target: 300, incrementStep: 30 });
+    expect(parse({ ...valid, measurement: "DURATION", target: "1h 30m" }).data?.target).toBe(90);
+    expect(parse({ ...valid, measurement: "DURATION", target: "1:30" }).data?.target).toBe(90);
+  });
+
+  it("refuses time it cannot read, and more than a day", () => {
+    expect(errorPaths({ ...valid, measurement: "DURATION", target: "five hours" })).toContain(
+      "target",
+    );
+    expect(errorPaths({ ...valid, measurement: "DURATION", target: "25h" })).toEqual(["target"]);
   });
 
   it("rejects a step larger than the target", () => {
@@ -187,6 +211,39 @@ describe("toFormState", () => {
       allowBackfill: true,
       backfillMaxDays: 3,
       applyFrom: "today",
+    });
+  });
+
+  it("writes a duration habit's minutes back as typed time", () => {
+    const saved = rule({ type: "DAILY" }, { target: 300 });
+    const record: HabitRecord = {
+      id: "habit-2",
+      name: "Study",
+      description: null,
+      color: "indigo",
+      icon: null,
+      unitLabel: null,
+      incrementStep: 90,
+      definition: habit({ measurement: "DURATION", rules: [saved] }),
+    };
+    const state = toFormState(record, saved, today);
+    expect(state).toMatchObject({ target: "5h", incrementStep: "1h 30m" });
+    expect(parse(state).data).toMatchObject({ target: 300, incrementStep: 90 });
+  });
+});
+
+describe("switchMeasurement", () => {
+  it("moves untouched amounts to the new kind's starting values", () => {
+    const time = switchMeasurement({ ...valid, measurement: "COUNT" }, "DURATION");
+    expect(time).toMatchObject({ measurement: "DURATION", target: "1h", incrementStep: "15m" });
+    expect(switchMeasurement(time, "COUNT")).toMatchObject({ target: "8", incrementStep: "1" });
+  });
+
+  it("keeps amounts that were typed", () => {
+    const typed = { ...valid, measurement: "COUNT" as const, target: "30", incrementStep: "5" };
+    expect(switchMeasurement(typed, "DURATION")).toMatchObject({
+      target: "30",
+      incrementStep: "5",
     });
   });
 });
