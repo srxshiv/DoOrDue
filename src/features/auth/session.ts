@@ -16,7 +16,10 @@ export type CurrentUser = {
 
 /** The signed-in user, verified against the database. Deduplicated within one request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // Read the request first: while prerendering this is where rendering stops, before
+  // getAuth() would demand secrets the build does not have.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
   const { id, name, email, image, timezone, weekStartsOn } = session.user;
   return {
