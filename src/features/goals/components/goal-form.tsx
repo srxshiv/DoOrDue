@@ -45,25 +45,25 @@ const METRIC_OPTIONS: { value: GoalMetric; label: string; icon: LucideIcon; hint
     value: "COMPLETIONS",
     label: "Completions",
     icon: SquareCheck,
-    hint: "How many times a habit gets done. “20 workouts this month.”",
+    hint: "Like 20 workouts this month",
   },
   {
     value: "AMOUNT",
     label: "Total amount",
     icon: Hash,
-    hint: "Counts or minutes added up. “100 hours of reading this year.”",
+    hint: "Like 100 hours of reading",
   },
   {
     value: "CONSISTENCY",
     label: "Consistency",
     icon: Percent,
-    hint: "A share of what was due. “80% across all habits.”",
+    hint: "Like 80% of everything due",
   },
   {
     value: "MANUAL",
     label: "By hand",
     icon: Pencil,
-    hint: "Progress you record yourself, with no habit behind it.",
+    hint: "You update it yourself",
   },
 ];
 
@@ -205,7 +205,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-8"
     >
       <div className="flex min-w-0 flex-col gap-5">
-        <Section title="The goal" description="Name it the way you would say it out loud.">
+        <Section title="The goal">
           <Field label="Name" htmlFor="goal-name" error={errors.name}>
             <Input
               id="goal-name"
@@ -216,16 +216,12 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
               onChange={(event) => set("name", event.target.value)}
             />
           </Field>
-          <Field
-            label="Description"
-            htmlFor="goal-description"
-            hint="Optional. Why it matters, or what done looks like."
-            error={errors.description}
-          >
+          <Field label="Description" htmlFor="goal-description" error={errors.description}>
             <Input
               id="goal-description"
               value={state.description}
               maxLength={280}
+              placeholder="Optional"
               onChange={(event) => set("description", event.target.value)}
             />
           </Field>
@@ -233,11 +229,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
 
         <Section
           title="What it measures"
-          description={
-            editing
-              ? "This cannot change once a goal exists. Create a new goal to measure something else."
-              : "Three kinds are worked out from your check-ins. The fourth you update yourself."
-          }
+          description={editing ? "Fixed once a goal exists." : undefined}
         >
           <div role="group" aria-label="Measure" className="grid gap-2.5 sm:grid-cols-2">
             {METRIC_OPTIONS.map(({ value, label, icon: Icon, hint }) => (
@@ -248,7 +240,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
                 aria-pressed={state.metric === value}
                 disabled={editing}
                 onClick={() => chooseMetric(value)}
-                className="border-input focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-muted/60 hover:bg-muted/40 flex flex-col gap-1.5 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 aria-pressed:ring-1 aria-pressed:ring-current"
+                className="bg-muted/60 focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:ring-primary hover:bg-muted flex flex-col gap-1 rounded-xl p-3.5 text-left transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 aria-pressed:ring-2"
               >
                 <span className="flex items-center gap-2 font-medium">
                   <Icon className="size-4.5" aria-hidden />
@@ -261,10 +253,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
         </Section>
 
         {linked && (
-          <Section
-            title="Habits that count"
-            description="Progress updates by itself whenever you check one of these in."
-          >
+          <Section title="Habits that count">
             {state.metric !== "AMOUNT" && (
               <div className="flex items-start gap-3">
                 <Switch
@@ -273,12 +262,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
                   onCheckedChange={(checked) => set("allHabits", checked)}
                   className="mt-0.5"
                 />
-                <div className="flex flex-col gap-0.5">
-                  <Label htmlFor="all-habits">Every habit</Label>
-                  <p className="text-muted-foreground text-sm">
-                    Includes habits you add later, and leaves out archived ones.
-                  </p>
-                </div>
+                <Label htmlFor="all-habits">Every habit, including new ones</Label>
               </div>
             )}
             {!(state.allHabits && state.metric !== "AMOUNT") &&
@@ -306,7 +290,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
                         disabled={block !== null}
                         title={block ?? undefined}
                         onClick={() => toggleHabit(habit.id)}
-                        className="border-input focus-visible:ring-ring/50 hover:bg-muted/50 flex h-10 items-center gap-2 rounded-lg border pr-3.5 pl-2 text-sm transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-45 aria-pressed:border-(--habit) aria-pressed:bg-(--habit)/12 aria-pressed:font-medium aria-pressed:ring-1 aria-pressed:ring-(--habit)"
+                        className="border-input focus-visible:ring-ring/50 hover:bg-muted/50 flex h-9 items-center gap-2 rounded-full border pr-3.5 pl-1.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-45 aria-pressed:border-(--habit) aria-pressed:bg-(--habit)/12 aria-pressed:font-medium aria-pressed:ring-1 aria-pressed:ring-(--habit)"
                       >
                         <span
                           aria-hidden
@@ -328,7 +312,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
           </Section>
         )}
 
-        <Section title="Target" description="The number that means the goal is reached.">
+        <Section title="Target">
           <div className="flex flex-wrap items-start gap-4">
             <div className="w-40">
               <Field
@@ -370,16 +354,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
             )}
             {state.metric !== "CONSISTENCY" && !duration && (
               <div className="w-48">
-                <Field
-                  label="Unit"
-                  htmlFor="goal-unit"
-                  hint={
-                    state.metric === "COMPLETIONS"
-                      ? "Optional. “workouts”, “runs”…"
-                      : "Optional. “km”, “pages”, “₹”…"
-                  }
-                  error={errors.unitLabel}
-                >
+                <Field label="Unit" htmlFor="goal-unit" error={errors.unitLabel}>
                   <Input
                     id="goal-unit"
                     value={state.unitLabel}
@@ -397,10 +372,7 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
           </div>
         </Section>
 
-        <Section
-          title="Dates"
-          description="From when to when. Pick a period, or set your own dates."
-        >
+        <Section title="Dates">
           <div role="group" aria-label="Period" className="flex flex-wrap gap-1.5">
             {PRESETS.map(({ value, label }) => (
               <Chip
@@ -454,13 +426,10 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
         </div>
       </div>
 
-      <aside className="flex flex-col gap-4 rounded-xl border p-5 max-lg:order-first lg:sticky lg:top-24">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-base font-semibold">In short</h2>
-          <p className="text-muted-foreground text-sm">How this goal will be judged.</p>
-        </div>
+      <aside className="surface flex flex-col gap-4 p-5 max-lg:order-first lg:sticky lg:top-24">
+        <h2 className="text-muted-foreground text-sm font-medium">In short</h2>
         <p className="text-lg leading-snug font-medium">{describeGoal(state, habits)}</p>
-        <dl className="flex flex-col gap-3 border-t pt-4 text-sm">
+        <dl className="flex flex-col gap-3 text-sm">
           <div className="flex flex-col gap-0.5">
             <dt className="text-muted-foreground text-xs">Runs</dt>
             <dd>
@@ -475,14 +444,6 @@ export function GoalForm({ goalId, initial, habits, today, weekStartsOn }: GoalF
               <dd>{effort}</dd>
             </div>
           )}
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-muted-foreground text-xs">Progress</dt>
-            <dd>
-              {linked
-                ? "Counted from your check-ins, including ones already made inside these dates."
-                : "You add to it from the Goals page whenever you make progress."}
-            </dd>
-          </div>
         </dl>
       </aside>
     </form>
@@ -495,14 +456,14 @@ function Section({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-5 rounded-xl border p-5 sm:p-6">
-      <div className="flex flex-col gap-0.5">
+    <section className="surface flex flex-col gap-5 p-5 sm:p-6">
+      <div className="flex items-baseline gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-sm">{description}</p>
+        {description && <span className="text-muted-foreground text-sm">{description}</span>}
       </div>
       {children}
     </section>
@@ -551,7 +512,7 @@ function Chip({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "border-input focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:border-foreground hover:bg-muted h-10 rounded-lg border px-3.5 text-sm transition-colors outline-none focus-visible:ring-3",
+        "bg-muted/70 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-muted h-9 rounded-full px-4 text-sm transition-colors outline-none focus-visible:ring-3",
       )}
     >
       {children}

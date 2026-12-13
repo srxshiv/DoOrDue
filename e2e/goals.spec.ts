@@ -37,7 +37,7 @@ test("a goal linked to a habit fills in from check-ins", async ({ page }) => {
   await expect(page.getByRole("gridcell", { name: /^Run, .*, Done/ })).toHaveCount(1);
   await expect(page.getByRole("grid")).toHaveAttribute("aria-busy", "false");
   // The overview's goal count comes from the server once the check-in is saved.
-  await expect(page.getByRole("region", { name: "Overview" })).toContainText("1 of 1 on track");
+  await expect(page.getByRole("region", { name: "Overview" })).toContainText("1/1 on track");
 
   await page.getByRole("link", { name: "Goals", exact: true }).click();
   await expect(goal).toContainText("1 of 10 runs");
@@ -97,7 +97,7 @@ test("one user cannot open another user's goal", async ({ page, browser }) => {
   const editUrl = page.url();
 
   const other = await openSecondBrowser(browser);
-  await signUp(other, "Other User");
+  await signUp(other);
   await other.goto(editUrl);
   await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(other.getByText("Private goal")).toHaveCount(0);

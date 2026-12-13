@@ -41,10 +41,7 @@ async function EditHabit({ params }: Pick<PageProps<"/app/habits/[id]/edit">, "p
 
   return (
     <>
-      <PageHeader
-        title={`Edit ${habit.name}`}
-        description="Changes to the schedule can apply from today or to the whole history."
-      />
+      <PageHeader title={`Edit ${habit.name}`} />
       <HabitForm
         key={habit.id}
         habitId={habit.id}

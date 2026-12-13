@@ -10,7 +10,7 @@ test("progress reflects check-ins across its tabs and periods", async ({ page })
 
   await page.getByRole("link", { name: "Progress", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Progress", level: 1 })).toBeVisible();
-  await expect(page.getByText("Nothing has been due yet")).toBeVisible();
+  await expect(page.getByTitle("Nothing has been due yet")).toContainText("–");
 
   await page.getByRole("link", { name: "Grid", exact: true }).click();
   await page.getByRole("gridcell", { name: /^Read, .*, Due today/ }).click();
@@ -18,7 +18,7 @@ test("progress reflects check-ins across its tabs and periods", async ({ page })
   await expect(page.getByRole("region", { name: "Overview" })).toContainText("All done");
 
   await page.getByRole("link", { name: "Progress", exact: true }).click();
-  await expect(page.getByText("1 of 1 check-ins done")).toBeVisible();
+  await expect(page.getByTitle("1 of 1 check-ins done")).toContainText("100%");
 
   const sections = page.getByRole("navigation", { name: "Section" });
   await sections.getByRole("link", { name: "Activity" }).click();
@@ -57,7 +57,7 @@ test("a habit's page lets today be checked in and shows it in the numbers", asyn
   await expect(today).toContainText("1 / 2");
   await today.getByRole("button", { name: "Add 1" }).click();
   await expect(today).toContainText("2 / 2");
-  await expect(page.getByText("Your best yet")).toBeVisible();
+  await expect(page.getByTitle("Your best yet")).toContainText("1 day");
 
   await today.getByRole("button", { name: "Take away 1" }).click();
   await expect(today).toContainText("1 / 2");

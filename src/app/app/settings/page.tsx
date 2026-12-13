@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, your clock and how the app looks." />
+      <PageHeader title="Settings" />
       <Suspense
         fallback={
           <div role="status" aria-label="Loading" className="flex flex-col gap-8">

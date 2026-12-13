@@ -126,7 +126,7 @@ export function TodayCheckIn(props: TodayCheckInProps) {
     <section
       aria-labelledby="today-heading"
       aria-busy={pending}
-      className="flex flex-col gap-4 rounded-xl border p-5"
+      className="surface flex flex-col gap-4 p-5 sm:p-6"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="today-heading" className="text-base font-semibold">

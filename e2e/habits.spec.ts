@@ -31,7 +31,7 @@ test("create, edit, pause, reorder, archive and delete habits", async ({ page })
 
   await water.getByRole("link", { name: "Water" }).click();
   await expect(page.getByRole("heading", { name: "Water", level: 1 })).toBeVisible();
-  await expect(page.getByText("Current streak")).toBeVisible();
+  await expect(page.getByText("Streak", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByRole("button", { name: "Count", exact: true })).toBeDisabled();
   await expect(page.getByLabel("Target")).toHaveValue("8");
@@ -78,7 +78,7 @@ test("one user cannot open another user's habit", async ({ page, browser }) => {
   const habitUrl = page.url();
 
   const other = await openSecondBrowser(browser);
-  await signUp(other, "Other User");
+  await signUp(other);
   for (const url of [habitUrl, `${habitUrl}/edit`]) {
     await other.goto(url);
     await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();

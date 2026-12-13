@@ -12,10 +12,7 @@ export const metadata: Metadata = { title: "New habit" };
 export default function NewHabitPage() {
   return (
     <>
-      <PageHeader
-        title="New habit"
-        description="Say what counts as done and when it is due. Everything here can be changed later."
-      />
+      <PageHeader title="New habit" />
       <Suspense fallback={<FormSkeleton />}>
         <NewHabitForm />
       </Suspense>

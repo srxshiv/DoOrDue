@@ -21,27 +21,29 @@ export function GridToolbar(props: GridToolbarProps) {
   const { view, title, anchor, previousHref, nextHref, awayFromToday } = props;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="flex items-center gap-1.5">
-        <Button asChild variant="outline" size="icon" className="relative">
+      <div className="flex items-center gap-1">
+        <Button asChild variant="ghost" size="icon" className="relative rounded-full">
           <Link href={previousHref} aria-label={`Previous ${view}`}>
             <ChevronLeft />
             <LinkPending />
           </Link>
         </Button>
-        <Button asChild variant="outline" size="icon" className="relative">
+        <Button asChild variant="ghost" size="icon" className="relative rounded-full">
           <Link href={nextHref} aria-label={`Next ${view}`}>
             <ChevronRight />
             <LinkPending />
           </Link>
         </Button>
-        <Button asChild variant={awayFromToday ? "default" : "outline"} className="relative">
+      </div>
+      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      {awayFromToday && (
+        <Button asChild variant="secondary" size="sm" className="relative rounded-full">
           <Link href={buildGridHref(view, null)}>
             Today
             <LinkPending />
           </Link>
         </Button>
-      </div>
-      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+      )}
       <SegmentedLinks
         label="View"
         className="ml-auto"

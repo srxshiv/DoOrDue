@@ -39,11 +39,8 @@ function byUrgency(a: GoalView, b: GoalView): number {
 export default function GoalsPage() {
   return (
     <>
-      <PageHeader
-        title="Goals"
-        description="Something to reach by a date. Goals linked to habits fill in from your check-ins."
-      >
-        <Button asChild>
+      <PageHeader title="Goals">
+        <Button asChild className="rounded-full">
           <Link href="/app/goals/new">
             <Plus data-icon="inline-start" />
             New goal
@@ -57,50 +54,36 @@ export default function GoalsPage() {
   );
 }
 
+/** A quiet row of counts: how many goals are where. */
 function Summary({ views }: { views: readonly GoalView[] }) {
   const count = (status: GoalStatus) =>
     views.filter((view) => view.progress.status === status).length;
   const figures = [
-    {
-      label: "In progress",
-      value: count("on_track") + count("at_risk"),
-      detail: "Being worked on now",
-    },
-    { label: "On track", value: count("on_track"), detail: "Keeping up with the pace" },
-    { label: "At risk", value: count("at_risk"), detail: "Behind where they should be" },
-    { label: "Completed", value: count("completed"), detail: "Reached, all time" },
-  ];
+    { label: "in progress", value: count("on_track") + count("at_risk") },
+    { label: "on track", value: count("on_track") },
+    { label: "at risk", value: count("at_risk") },
+    { label: "completed", value: count("completed") },
+  ].filter((figure, index) => index === 0 || figure.value > 0);
   return (
-    <dl className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl border lg:grid-cols-4">
+    <dl aria-label="Goals by status" className="flex flex-wrap gap-2">
       {figures.map((figure) => (
-        <div key={figure.label} className="bg-background flex flex-col gap-1 p-4 lg:px-6 lg:py-5">
-          <dt className="text-muted-foreground text-sm">{figure.label}</dt>
-          <dd className="text-2xl leading-tight font-semibold tracking-tight tabular-nums">
-            {figure.value}
-          </dd>
-          <dd className="text-muted-foreground text-sm">{figure.detail}</dd>
+        <div
+          key={figure.label}
+          className="bg-card flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_7%,transparent)]"
+        >
+          <dd className="font-semibold tabular-nums">{figure.value}</dd>
+          <dt className="text-muted-foreground">{figure.label}</dt>
         </div>
       ))}
     </dl>
   );
 }
 
-function GoalSection({
-  title,
-  description,
-  views,
-}: {
-  title: string;
-  description: string;
-  views: readonly GoalView[];
-}) {
+function GoalSection({ title, views }: { title: string; views: readonly GoalView[] }) {
   if (views.length === 0) return null;
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-sm">{description}</p>
-      </div>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-muted-foreground text-sm font-medium">{title}</h2>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {views.map((view) => (
           <GoalCard key={view.goal.id} view={view} />
@@ -125,7 +108,7 @@ async function Goals() {
       <EmptyState
         icon={Target}
         title="No goals yet"
-        description="Pick a number and a deadline: 20 workouts this month, 100 hours of reading this year, or 80% consistency across everything."
+        description="Like 20 workouts this month, or 100 hours of reading this year."
       >
         <Button asChild size="lg">
           <Link href="/app/goals/new">Set your first goal</Link>
@@ -143,25 +126,13 @@ async function Goals() {
     <>
       <Summary views={current} />
       {active.length === 0 && (
-        <p className="text-muted-foreground rounded-xl border border-dashed p-6 text-center text-[0.9375rem]">
-          Nothing in progress right now. Set a new goal to aim at something.
+        <p className="surface text-muted-foreground p-6 text-center text-[0.9375rem]">
+          Nothing in progress right now.
         </p>
       )}
-      <GoalSection
-        title="In progress"
-        description="The marker on each bar shows where a steady pace would be today."
-        views={active}
-      />
-      <GoalSection
-        title="Finished"
-        description="Goals that were reached, or whose deadline has passed."
-        views={finished}
-      />
-      <GoalSection
-        title="Archived"
-        description="Kept for the record. Restore one from its menu."
-        views={archived}
-      />
+      <GoalSection title="In progress" views={active} />
+      <GoalSection title="Finished" views={finished} />
+      <GoalSection title="Archived" views={archived} />
     </>
   );
 }

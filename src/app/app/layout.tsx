@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppNav, MobileNav } from "@/components/app-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth/components/user-menu";
@@ -29,10 +30,10 @@ async function TimeZoneBanner() {
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-[100rem] items-center gap-6 px-4 sm:px-6 lg:px-10">
-          <Link href="/app" className="text-lg font-semibold tracking-tight whitespace-nowrap">
-            Do Or Due
+      <header className="bg-background/85 sticky top-0 z-40 backdrop-blur-md">
+        <div className="mx-auto flex h-16 w-full max-w-[100rem] items-center gap-8 px-4 sm:px-6 lg:px-10">
+          <Link href="/app" aria-label="Do Or Due" className="text-[1.0625rem] whitespace-nowrap">
+            <Logo />
           </Link>
           <Suspense>
             <AppNav />
@@ -41,7 +42,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             <Suspense>
               <Clocks />
             </Suspense>
-            <Button asChild size="sm" className="mr-1 max-sm:size-8 max-sm:px-0">
+            <Button asChild size="sm" className="mr-1 rounded-full max-sm:size-8 max-sm:px-0">
               <Link href="/app/habits/new" aria-label="Add habit">
                 <Plus data-icon="inline-start" className="max-sm:m-0" />
                 <span className="max-sm:hidden">Add habit</span>

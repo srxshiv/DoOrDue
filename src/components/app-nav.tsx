@@ -31,10 +31,10 @@ export function AppNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "focus-visible:ring-ring/50 relative rounded-lg px-3 py-2 text-[0.9375rem] transition-colors outline-none focus-visible:ring-3",
+              "focus-visible:ring-ring/50 relative rounded-full px-3.5 py-1.5 text-[0.9375rem] transition-colors outline-none focus-visible:ring-3",
               active
-                ? "bg-muted text-foreground font-medium"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                ? "bg-accent text-foreground font-medium"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {label}
@@ -52,7 +52,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="bg-background/95 fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-md md:hidden"
     >
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
@@ -63,7 +63,7 @@ export function MobileNav() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative flex flex-col items-center gap-1 py-2.5 text-[0.6875rem] outline-none",
-              active ? "text-foreground font-medium" : "text-muted-foreground",
+              active ? "text-primary font-medium" : "text-muted-foreground",
             )}
           >
             <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />

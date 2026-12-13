@@ -356,7 +356,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       <div
         data-view={view}
         className={cn(
-          "group/grid max-h-[calc(100dvh-9rem)] overflow-auto rounded-xl border [--total:0px] sm:[--name-column:15rem] lg:[--name-column:18rem] lg:[--total:5.5rem]",
+          "group/grid surface max-h-[calc(100dvh-9rem)] overflow-auto [--total:0px] sm:[--name-column:15rem] lg:[--name-column:18rem] lg:[--total:5.5rem]",
           // A phone shows the whole week without sideways scrolling, so its cells are smaller.
           view === "month"
             ? "[--cell:2.375rem] [--mark:1.75rem] [--name-column:8rem] [--row:3rem] lg:[--name-column:15rem] lg:[--total:4.5rem]"
@@ -377,14 +377,11 @@ export function GridWorkspace(props: GridWorkspaceProps) {
         >
           <div
             role="row"
-            className="bg-background sticky top-0 z-20 grid border-b"
+            className="bg-card border-border/70 sticky top-0 z-20 grid border-b"
             style={{ gridTemplateColumns: columns }}
           >
-            <div
-              role="columnheader"
-              className="bg-background text-muted-foreground sticky left-0 z-10 flex items-end px-3 pb-2.5 text-xs font-medium tracking-wide uppercase sm:px-4"
-            >
-              Habit
+            <div role="columnheader" className="bg-card sticky left-0 z-10">
+              <span className="sr-only">Habit</span>
             </div>
             {days.map((day, column) => {
               const heading = getDayHeading(day);
@@ -396,9 +393,9 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   aria-label={formatLongDate(day)}
                   data-today-heading={isToday ? "" : undefined}
                   className={cn(
-                    "flex min-w-0 flex-col items-center gap-1 border-l py-2.5",
-                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/20",
-                    isToday && "bg-muted/50",
+                    "border-border/50 flex min-w-0 flex-col items-center gap-1 border-l py-3",
+                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/15",
+                    isToday && "bg-accent/60",
                   )}
                 >
                   <span
@@ -422,7 +419,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
             })}
             <div
               role="columnheader"
-              className="text-muted-foreground hidden items-end justify-center border-l pb-2.5 text-xs font-medium tracking-wide uppercase lg:flex"
+              className="text-muted-foreground hidden items-end justify-center pb-3 text-xs lg:flex"
             >
               Done
             </div>
@@ -433,31 +430,27 @@ export function GridWorkspace(props: GridWorkspaceProps) {
               key={habit.id}
               role="row"
               data-habit-color={habit.color}
-              className="group/row grid border-b"
+              className="group/row border-border/60 grid border-b last-of-type:border-b-0"
               style={{ gridTemplateColumns: columns }}
             >
               <div
                 role="rowheader"
-                className="bg-background group-hover/row:bg-muted sticky left-0 z-10 flex min-w-0 items-center gap-2 px-3 transition-colors sm:gap-3 sm:px-4"
+                className="bg-card group-hover/row:bg-muted sticky left-0 z-10 flex min-w-0 items-center gap-2 px-3 transition-colors sm:gap-3 sm:px-5"
               >
                 <span
                   aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--habit)/12 text-base leading-none max-sm:hidden"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--habit)/12 text-base leading-none max-sm:hidden"
                 >
                   {habit.icon ?? <span className="size-2.5 rounded-full bg-(--habit)" />}
                 </span>
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--habit) sm:hidden" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <Link
-                    href={`/app/habits/${habit.id}`}
-                    className="truncate text-[0.9375rem] leading-tight font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-                  >
-                    {habit.name}
-                  </Link>
-                  <span className="text-muted-foreground hidden truncate text-xs leading-tight sm:block">
-                    {habit.summary}
-                  </span>
-                </span>
+                <Link
+                  href={`/app/habits/${habit.id}`}
+                  title={habit.summary}
+                  className="min-w-0 truncate text-[0.9375rem] leading-tight font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+                >
+                  {habit.name}
+                </Link>
                 {habit.definition.measurement === "DURATION" && (
                   <ClockButton
                     habitId={habit.id}
@@ -492,7 +485,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                 role="gridcell"
                 aria-readonly
                 aria-label={`${habit.name}: ${rows[row]?.tally.done ?? 0} of ${rows[row]?.tally.expected ?? 0} done ${rangeWord}`}
-                className="hidden items-center justify-center border-l px-3 text-(--habit) lg:flex"
+                className="hidden items-center justify-center px-3 text-(--habit) lg:flex"
               >
                 <TallyMark tally={rows[row]?.tally ?? { done: 0, expected: 0 }} />
               </div>
@@ -501,15 +494,14 @@ export function GridWorkspace(props: GridWorkspaceProps) {
 
           <div
             role="row"
-            className="bg-background sticky bottom-0 z-20 grid border-t"
+            className="bg-card border-border/70 sticky bottom-0 z-20 grid border-t"
             style={{ gridTemplateColumns: columns, marginTop: -1 }}
           >
             <div
               role="rowheader"
-              className="bg-background text-muted-foreground sticky left-0 z-10 flex items-center px-3 text-xs font-medium tracking-wide uppercase sm:px-4"
+              className="bg-card text-muted-foreground sticky left-0 z-10 flex items-center px-3 text-xs sm:px-5"
             >
-              <span className="sm:hidden">Done</span>
-              <span className="max-sm:hidden">Done each day</span>
+              Done
             </div>
             {days.map((day, column) => {
               const tally = columnTallies[column] ?? { done: 0, expected: 0 };
@@ -520,16 +512,16 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   aria-readonly
                   aria-label={`${formatLongDate(day)}: ${tally.done} of ${tally.expected} done`}
                   className={cn(
-                    "text-brand flex h-11 items-center justify-center border-l px-1.5",
-                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/20",
-                    column === todayColumn && "bg-muted/50",
+                    "text-brand border-border/50 flex h-11 items-center justify-center border-l px-1.5",
+                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/15",
+                    column === todayColumn && "bg-accent/60",
                   )}
                 >
                   <TallyMark tally={tally} />
                 </div>
               );
             })}
-            <div role="gridcell" aria-readonly className="hidden border-l lg:block" />
+            <div role="gridcell" aria-readonly className="hidden lg:block" />
           </div>
         </div>
       </div>

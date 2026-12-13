@@ -15,11 +15,13 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
 
   await page.goto("/sign-up");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Enter your name")).toBeVisible();
+  await expect(page.getByText("Enter a valid email")).toBeVisible();
 
-  await page.getByLabel("Name").fill("Asha Rao");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(`${PASSWORD}x`);
+  await expect(page.getByText("Passwords do not match")).toBeVisible();
+  await page.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/app\/grid$/);
@@ -48,12 +50,12 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
   await page.goto("/app");
   await expect(page).toHaveURL(/\/sign-in$/);
 
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
 
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/app\/grid$/);
 });
@@ -61,17 +63,17 @@ test("sign up, adopt the device time zone, change settings, sign out and back in
 test("an email can only be registered once", async ({ page, browser }) => {
   const email = uniqueEmail();
   await page.goto("/sign-up");
-  await page.getByLabel("Name").fill("First");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/app\/grid$/);
 
   const other = await openSecondBrowser(browser);
   await other.goto("/sign-up");
-  await other.getByLabel("Name").fill("Second");
-  await other.getByLabel("Email").fill(email);
-  await other.getByLabel("Password").fill(PASSWORD);
+  await other.getByLabel("Email", { exact: true }).fill(email);
+  await other.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await other.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByText(/already exists/)).toBeVisible();
 });

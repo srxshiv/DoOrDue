@@ -1,13 +1,7 @@
-import { formatShortDate, getDayHeading } from "@/features/grid/grid-range";
-import { describeSchedule, describeWindow } from "@/features/habits/describe";
+import { getDayHeading } from "@/features/grid/grid-range";
+import { describeWindow } from "@/features/habits/describe";
 import { readAmount, toDraftDefinition, type HabitFormState } from "@/features/habits/form-state";
-import {
-  addDays,
-  eachDay,
-  maxDate,
-  type LocalDate,
-  type WeekStart,
-} from "@/features/habits/rules/local-date";
+import { addDays, eachDay, maxDate, type LocalDate } from "@/features/habits/rules/local-date";
 import { getExpectation } from "@/features/habits/rules/schedule";
 import type { Expectation } from "@/features/habits/rules/types";
 import { formatDuration } from "@/lib/format";
@@ -16,7 +10,6 @@ import { cn } from "@/lib/utils";
 type HabitPreviewProps = {
   state: HabitFormState;
   today: LocalDate;
-  weekStartsOn: WeekStart;
 };
 
 const EXPECTATION_HINTS: Record<Expectation, string> = {
@@ -37,57 +30,28 @@ function describeTracking(state: HabitFormState): string {
   return `${amount} a day · each click adds ${state.incrementStep.trim() || "?"}`;
 }
 
-function describeCheckIns(state: HabitFormState): string {
-  const late = state.allowLate ? "Late check-ins count" : "No late check-ins";
-  if (!state.allowBackfill) return `${late} · past days stay closed`;
-  const reach = state.limitBackfill
-    ? `past days open for ${state.backfillMaxDays.trim() || "?"} days`
-    : "past days can be filled in";
-  return `${late} · ${reach}`;
-}
-
 /** How the habit being edited will look and behave, worked out by the same rules the grid uses. */
-export function HabitPreview({ state, today, weekStartsOn }: HabitPreviewProps) {
+export function HabitPreview({ state, today }: HabitPreviewProps) {
   const draft = toDraftDefinition(state);
   const from = draft ? maxDate(today, draft.definition.startDate) : today;
   const days = eachDay({ from, to: addDays(from, 6) });
   const startsLater = draft !== null && draft.definition.startDate > today;
 
-  const facts: { label: string; value: string }[] = [
-    { label: "Tracked as", value: describeTracking(state) },
-    {
-      label: "Repeats",
-      value: draft ? describeSchedule(draft.rule.schedule, weekStartsOn) : "Finish the schedule",
-    },
-    {
-      label: "Time of day",
-      value: draft ? describeWindow(draft.rule.window) || "Any time" : "–",
-    },
-    {
-      label: "Runs",
-      value: draft
-        ? `From ${formatShortDate(draft.definition.startDate)}${
-            draft.definition.endDate ? ` to ${formatShortDate(draft.definition.endDate)}` : ""
-          }`
-        : "–",
-    },
-    { label: "Check-ins", value: describeCheckIns(state) },
-  ];
+  const summary = [describeTracking(state), draft ? describeWindow(draft.rule.window) : ""].filter(
+    Boolean,
+  );
 
   return (
-    <div data-habit-color={state.color} className="flex flex-col gap-5 rounded-xl border p-5">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-base font-semibold">Preview</h2>
-        <p className="text-muted-foreground text-sm">
-          {startsLater ? "Its first week on the grid." : "The next seven days on the grid."}
-        </p>
-      </div>
+    <div data-habit-color={state.color} className="surface flex flex-col gap-5 p-5">
+      <h2 className="text-muted-foreground text-sm font-medium">
+        {startsLater ? "Its first week" : "Next seven days"}
+      </h2>
 
       <div className="flex flex-col gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--habit)/12 text-lg leading-none"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--habit)/12 text-lg leading-none"
           >
             {state.icon || <span className="size-2.5 rounded-full bg-(--habit)" />}
           </span>
@@ -154,14 +118,7 @@ export function HabitPreview({ state, today, weekStartsOn }: HabitPreviewProps) 
         </p>
       </div>
 
-      <dl className="flex flex-col gap-3 border-t pt-4 text-sm">
-        {facts.map((fact) => (
-          <div key={fact.label} className="flex flex-col gap-0.5">
-            <dt className="text-muted-foreground text-xs">{fact.label}</dt>
-            <dd>{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <p className="text-muted-foreground text-sm">{summary.join(" · ")}</p>
     </div>
   );
 }

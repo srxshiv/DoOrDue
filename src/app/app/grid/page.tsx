@@ -109,7 +109,7 @@ async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams
       <EmptyState
         icon={Grid3x3}
         title="Your grid is empty"
-        description="Each habit becomes a row here, with a cell to tick for every day."
+        description="Add a habit and it shows up here, one row a habit."
       >
         <Button asChild size="lg">
           <Link href="/app/habits/new">Create your first habit</Link>

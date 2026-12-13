@@ -39,10 +39,7 @@ async function EditGoal({ params }: Pick<PageProps<"/app/goals/[id]/edit">, "par
 
   return (
     <>
-      <PageHeader
-        title={`Edit ${goal.name}`}
-        description="Progress is worked out afresh from your check-ins, so changes apply at once."
-      />
+      <PageHeader title={`Edit ${goal.name}`} />
       <GoalForm
         key={goal.id}
         goalId={goal.id}

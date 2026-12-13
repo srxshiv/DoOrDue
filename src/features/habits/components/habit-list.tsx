@@ -51,31 +51,18 @@ function RecentStrip({ cells }: { cells: readonly CellState[] }) {
 
 export function HabitList({ items, archived }: HabitListProps) {
   return (
-    <div className="rounded-xl border">
-      <div
-        aria-hidden
-        className={cn(
-          COLUMNS,
-          "text-muted-foreground border-b px-4 py-2.5 text-xs font-medium tracking-wide uppercase max-lg:hidden sm:px-5",
-        )}
-      >
-        <span>Habit</span>
-        <span>Last 14 days</span>
-        <span>Streak</span>
-        <span>30 days</span>
-        <span className="w-9" />
-      </div>
-      <ul className="divide-y">
+    <div className="surface">
+      <ul className="divide-border/60 divide-y">
         {items.map(({ habit, summary, status, paused, recent, streaks, rate }, index) => (
           <li
             key={habit.id}
             data-habit-color={habit.color}
-            className={cn(COLUMNS, "hover:bg-muted/40 px-4 py-3.5 transition-colors sm:px-5")}
+            className={cn(COLUMNS, "px-4 py-4 sm:px-6")}
           >
             <div className="flex min-w-0 items-center gap-3.5">
               <span
                 aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-(--habit)/12 text-xl leading-none"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--habit)/12 text-xl leading-none"
               >
                 {habit.icon ?? <span className="size-3 rounded-full bg-(--habit)" />}
               </span>
@@ -97,7 +84,10 @@ export function HabitList({ items, archived }: HabitListProps) {
               <RecentStrip cells={recent} />
             </div>
 
-            <div className="flex items-center gap-1.5 text-sm tabular-nums max-lg:hidden">
+            <div
+              title="Current streak"
+              className="flex items-center gap-1.5 text-sm tabular-nums max-lg:hidden"
+            >
               <Flame
                 aria-hidden
                 className={cn(
@@ -108,7 +98,12 @@ export function HabitList({ items, archived }: HabitListProps) {
               <span className="font-medium">{pluralize(streaks.current, streaks.unit)}</span>
             </div>
 
-            <div className="text-sm font-medium tabular-nums max-lg:hidden">{formatRate(rate)}</div>
+            <div
+              title="Done in the last 30 days"
+              className="text-muted-foreground text-sm tabular-nums max-lg:hidden"
+            >
+              {formatRate(rate)}
+            </div>
 
             <div className="max-lg:col-start-2 max-lg:row-start-1">
               <HabitActions

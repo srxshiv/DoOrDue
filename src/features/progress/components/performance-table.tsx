@@ -30,10 +30,10 @@ function formatLogged({ habit, performance }: PerformanceRow): string {
 /** One row per habit for the chosen period. Streaks are lifetime figures. */
 export function PerformanceTable({ rows }: { rows: readonly PerformanceRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className="surface overflow-x-auto">
       <table className="w-full min-w-[56rem] text-sm">
         <thead>
-          <tr className="text-muted-foreground border-b text-left text-xs tracking-wide uppercase">
+          <tr className="text-muted-foreground border-border/60 border-b text-left text-xs">
             <th scope="col" className="px-5 py-3 font-medium">
               Habit
             </th>
@@ -57,7 +57,7 @@ export function PerformanceTable({ rows }: { rows: readonly PerformanceRow[] }) 
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-border/60 divide-y">
           {rows.map((row) => {
             const { habit, performance, goals } = row;
             const { streaks } = performance;
@@ -71,7 +71,7 @@ export function PerformanceTable({ rows }: { rows: readonly PerformanceRow[] }) 
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden
-                      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--habit)/12 text-lg leading-none"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--habit)/12 text-lg leading-none"
                     >
                       {habit.icon ?? <span className="size-2.5 rounded-full bg-(--habit)" />}
                     </span>

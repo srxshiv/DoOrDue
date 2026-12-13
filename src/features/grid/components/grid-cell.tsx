@@ -53,7 +53,7 @@ function NumericMark({
       </span>
       {status === "late" && (
         <Clock
-          className="bg-background text-foreground absolute -top-1.5 -right-1.5 size-3.5 rounded-full"
+          className="bg-card text-foreground absolute -top-1.5 -right-1.5 size-3.5 rounded-full"
           strokeWidth={2.5}
         />
       )}
@@ -104,10 +104,10 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
       title={label}
       aria-disabled={writable ? undefined : true}
       className={cn(
-        "group/cell focus-visible:ring-ring flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
+        "group/cell focus-visible:ring-ring border-border/50 flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
         writable && "hover:bg-muted/70",
-        startsWeek && "border-l-foreground/20",
-        isToday && "bg-muted/50",
+        startsWeek && "border-l-foreground/15",
+        isToday && "bg-accent/60",
       )}
     >
       <span

@@ -14,7 +14,7 @@ type SegmentedLinksProps = {
 /** A row of mutually exclusive views, each its own URL. */
 export function SegmentedLinks({ label, items, className }: SegmentedLinksProps) {
   return (
-    <nav aria-label={label} className={cn("bg-muted inline-flex rounded-lg p-1", className)}>
+    <nav aria-label={label} className={cn("bg-muted inline-flex rounded-full p-1", className)}>
       {items.map((item) => (
         <Link
           key={item.href}
@@ -22,9 +22,9 @@ export function SegmentedLinks({ label, items, className }: SegmentedLinksProps)
           scroll={false}
           aria-current={item.current ? "page" : undefined}
           className={cn(
-            "focus-visible:ring-ring/50 relative rounded-md px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3",
+            "focus-visible:ring-ring/50 relative rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3",
             item.current
-              ? "bg-background text-foreground shadow-xs"
+              ? "bg-card text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >

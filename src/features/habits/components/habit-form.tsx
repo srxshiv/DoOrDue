@@ -40,14 +40,9 @@ type HabitFormProps = {
 type Option<T extends string> = { value: T; label: string };
 
 const MEASUREMENT_OPTIONS: (Option<Measurement> & { icon: LucideIcon; hint: string })[] = [
-  { value: "BOOLEAN", label: "Yes / no", icon: SquareCheck, hint: "Tick it off when it is done." },
-  { value: "COUNT", label: "Count", icon: Hash, hint: "Reach a number, like 8 glasses." },
-  {
-    value: "DURATION",
-    label: "Duration",
-    icon: Timer,
-    hint: "Time spent, like 3 hours of study. Has a clock.",
-  },
+  { value: "BOOLEAN", label: "Yes / no", icon: SquareCheck, hint: "Done or not" },
+  { value: "COUNT", label: "Count", icon: Hash, hint: "Like 8 glasses" },
+  { value: "DURATION", label: "Duration", icon: Timer, hint: "Time, with a clock" },
 ];
 
 const SCHEDULE_OPTIONS: Option<Schedule["type"]>[] = [
@@ -78,19 +73,15 @@ function toggle<T>(values: readonly T[], value: T): T[] {
 }
 
 /** "= 1 h 30 min each day it is due" for time, so it is clear how the typing was read. */
+/** "= 1 h 30 min" for time, so it is clear how the typing was read. */
 function describeAmountField(
   state: HabitFormState,
   field: "target" | "incrementStep",
-  purpose: string,
-): string {
-  if (state.measurement !== "DURATION") {
-    return field === "target"
-      ? "For each day it is due."
-      : "How much a tap on the grid counts for.";
-  }
+): string | undefined {
+  if (state.measurement !== "DURATION") return undefined;
   const minutes = readAmount(state, field);
   if (minutes === null || minutes === 0) return "Like 2h, 45m or 1h 30m.";
-  return `= ${formatDuration(minutes)} ${purpose}.`;
+  return `= ${formatDuration(minutes)}`;
 }
 
 function hasCustomCheckInRules(state: HabitFormState): boolean {
@@ -150,7 +141,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-8"
     >
       <div className="flex min-w-0 flex-col gap-5">
-        <Section title="Basics" description="What it is, and how you will spot it on the grid.">
+        <Section title="Basics">
           <div className="flex items-start gap-3">
             <Field label="Icon">
               <IconPicker
@@ -172,12 +163,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
               </Field>
             </div>
           </div>
-          <Field
-            label="Description"
-            htmlFor="description"
-            hint="Optional. A note to yourself about why or how."
-            error={errors.description}
-          >
+          <Field label="Description" htmlFor="description" error={errors.description}>
             <Input
               id="description"
               value={state.description}
@@ -204,11 +190,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
 
         <Section
           title="How it is tracked"
-          description={
-            editing
-              ? "The type cannot change once a habit exists: past check-ins would stop making sense."
-              : "Pick what a finished day looks like."
-          }
+          description={editing ? "Fixed once a habit exists." : undefined}
         >
           <div role="group" aria-label="Type" className="grid gap-2.5 sm:grid-cols-3">
             {MEASUREMENT_OPTIONS.map(({ value, label, icon: Icon, hint }) => (
@@ -219,7 +201,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
                 aria-pressed={state.measurement === value}
                 disabled={editing}
                 onClick={() => setState((current) => switchMeasurement(current, value))}
-                className="border-input focus-visible:ring-ring/50 aria-pressed:border-foreground aria-pressed:bg-muted/60 hover:bg-muted/40 flex flex-col gap-1.5 rounded-xl border p-3.5 text-left transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 aria-pressed:ring-1 aria-pressed:ring-current"
+                className="bg-muted/60 focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:ring-primary hover:bg-muted flex flex-col gap-1 rounded-xl p-3.5 text-left transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-60 aria-pressed:ring-2"
               >
                 <span className="flex items-center gap-2 font-medium">
                   <Icon className="size-4.5" aria-hidden />
@@ -235,7 +217,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
               <Field
                 label="Target"
                 htmlFor="target"
-                hint={describeAmountField(state, "target", "each day it is due")}
+                hint={describeAmountField(state, "target")}
                 error={errors.target}
               >
                 <Input
@@ -249,12 +231,12 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
                 />
               </Field>
               {state.measurement === "COUNT" && (
-                <Field label="Unit" htmlFor="unitLabel" hint="Optional." error={errors.unitLabel}>
+                <Field label="Unit" htmlFor="unitLabel" error={errors.unitLabel}>
                   <Input
                     id="unitLabel"
                     value={state.unitLabel}
                     maxLength={16}
-                    placeholder="glasses"
+                    placeholder="glasses (optional)"
                     onChange={(event) => set("unitLabel", event.target.value)}
                   />
                 </Field>
@@ -262,7 +244,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
               <Field
                 label="One click adds"
                 htmlFor="incrementStep"
-                hint={describeAmountField(state, "incrementStep", "for each tap on the grid")}
+                hint={describeAmountField(state, "incrementStep")}
                 error={errors.incrementStep}
               >
                 <Input
@@ -279,7 +261,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           )}
         </Section>
 
-        <Section title="Schedule" description="Which days it is due, and for how long it runs.">
+        <Section title="Schedule">
           <Field label="Repeats">
             <ChoiceGroup
               label="Repeats"
@@ -310,7 +292,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
             <Field
               label="Times a week"
               htmlFor="timesPerWeek"
-              hint="Any days count. The week is done once you reach this number."
+              hint="On any days of the week."
               error={errors["schedule.timesPerWeek"]}
             >
               <Input
@@ -328,7 +310,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
             <Field
               label="Every how many days"
               htmlFor="intervalDays"
-              hint="Counted from the start date: 3 means the start date, then every third day after it."
+              hint="Counted from the start date."
               error={errors["schedule.intervalDays"]}
             >
               <Input
@@ -343,11 +325,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           )}
 
           {state.scheduleType === "MONTH_DAYS" && (
-            <Field
-              label="Days of the month"
-              hint="A day a month does not have, such as the 31st in April, is skipped."
-              error={errors["schedule.monthDays"]}
-            >
+            <Field label="Days of the month" error={errors["schedule.monthDays"]}>
               <div
                 role="group"
                 aria-label="Days of the month"
@@ -377,12 +355,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
                 onChange={(event) => set("startDate", event.target.value)}
               />
             </Field>
-            <Field
-              label="Ends on"
-              htmlFor="endDate"
-              hint="Optional. Leave empty to keep going."
-              error={errors.endDate}
-            >
+            <Field label="Ends on" htmlFor="endDate" error={errors.endDate}>
               <Input
                 id="endDate"
                 type="date"
@@ -395,10 +368,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           </div>
         </Section>
 
-        <Section
-          title="Time of day"
-          description="Leave it open, or tie the habit to part of the day."
-        >
+        <Section title="Time of day">
           <Field label="When" error={errors["window.startMin"] ?? errors["window.endMin"]}>
             <div className="flex flex-wrap items-center gap-2">
               <ChoiceGroup
@@ -432,7 +402,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           </Field>
         </Section>
 
-        <section className="rounded-xl border">
+        <section className="surface">
           <button
             type="button"
             aria-expanded={advancedOpen}
@@ -440,13 +410,11 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
             onClick={() => setAdvancedOpen((open) => !open)}
             className="focus-visible:ring-ring/50 flex w-full items-center justify-between gap-4 rounded-xl p-5 text-left outline-none focus-visible:ring-3 sm:p-6"
           >
-            <span className="flex flex-col gap-0.5">
+            <span className="flex items-baseline gap-2">
               <span className="text-base font-semibold">Check-in rules</span>
-              <span className="text-muted-foreground text-sm">
-                {hasCustomCheckInRules(state)
-                  ? "Customised: late or past check-ins are limited."
-                  : "Late check-ins and filling in past days are both allowed."}
-              </span>
+              {hasCustomCheckInRules(state) && (
+                <span className="text-muted-foreground text-sm">Customised</span>
+              )}
             </span>
             <ChevronDown
               aria-hidden
@@ -454,18 +422,18 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
             />
           </button>
           {advancedOpen && (
-            <div id="check-in-rules" className="flex flex-col gap-4 border-t p-5 sm:p-6">
+            <div id="check-in-rules" className="flex flex-col gap-4 px-5 pb-5 sm:px-6 sm:pb-6">
               <SwitchRow
                 id="allowLate"
                 label="Allow check-ins outside the time of day"
-                hint="They count, and are marked as late. When off, today is missed once the time has passed."
+                hint="They count, marked as late."
                 checked={state.allowLate}
                 onChange={(checked) => set("allowLate", checked)}
               />
               <SwitchRow
                 id="allowBackfill"
                 label="Allow filling in past days"
-                hint="Past days you fill in later count, and are marked as late."
+                hint="They count, marked as late."
                 checked={state.allowBackfill}
                 onChange={(checked) => set("allowBackfill", checked)}
               />
@@ -500,16 +468,13 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
         </section>
 
         {editing && (
-          <Section
-            title="Applying changes"
-            description="Only matters if you changed the schedule, the time of day or the target."
-          >
+          <Section title="Applying changes">
             <Field
               label="The new rule applies"
               hint={
                 state.applyFrom === "today"
-                  ? "Past days keep the rule they had, so your history and streaks stay as they were."
-                  : "Every past day is judged again by the new rule. Streaks and missed days may change."
+                  ? "Past days keep their old rule."
+                  : "Past days are judged again by the new rule."
               }
             >
               <ChoiceGroup
@@ -533,7 +498,7 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
       </div>
 
       <aside className="max-lg:order-first lg:sticky lg:top-24">
-        <HabitPreview state={state} today={today} weekStartsOn={weekStartsOn} />
+        <HabitPreview state={state} today={today} />
       </aside>
     </form>
   );
@@ -545,14 +510,14 @@ function Section({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-5 rounded-xl border p-5 sm:p-6">
-      <div className="flex flex-col gap-0.5">
+    <section className="surface flex flex-col gap-5 p-5 sm:p-6">
+      <div className="flex items-baseline gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-muted-foreground text-sm">{description}</p>
+        {description && <span className="text-muted-foreground text-sm">{description}</span>}
       </div>
       {children}
     </section>
@@ -601,7 +566,7 @@ function IconPicker({ value, color, onChange }: IconPickerProps) {
           type="button"
           data-habit-color={color}
           aria-label={value ? `Icon: ${value}. Change` : "Choose an icon"}
-          className="border-input focus-visible:ring-ring/50 hover:bg-muted/60 flex size-10 items-center justify-center rounded-lg border bg-(--habit)/12 text-xl leading-none outline-none focus-visible:ring-3"
+          className="border-input focus-visible:ring-ring/50 hover:bg-muted/60 flex size-10 items-center justify-center rounded-full border bg-(--habit)/12 text-xl leading-none outline-none focus-visible:ring-3"
         >
           {value || <Smile className="text-muted-foreground size-5" aria-hidden />}
         </button>
@@ -652,7 +617,7 @@ function ToggleChip({ pressed, onClick, className, disabled, children }: ToggleC
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "border-input focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:border-foreground hover:bg-muted h-10 rounded-lg border px-3.5 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50",
+        "bg-muted/70 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:bg-muted h-9 rounded-full px-4 text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-50",
         className,
       )}
     >

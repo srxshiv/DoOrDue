@@ -1,5 +1,7 @@
-import { Check, Clock, X } from "lucide-react";
+import { Check, Clock, Keyboard, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MARK_CLASSES, STATUS_HINTS, STATUS_LABELS } from "@/features/grid/cell-style";
 import type { CellStatus } from "@/features/habits/rules/cell-state";
@@ -46,18 +48,46 @@ export function GridLegend() {
           </li>
         ))}
       </ul>
-      <p className="hidden lg:block">
-        <Key>Click</Key> or <Key>Space</Key> to tick or add · <Key>Shift</Key>+<Key>Click</Key> or{" "}
-        <Key>−</Key> to take away · <Key>⌫</Key> to clear · type a number or right-click for an
-        exact amount · arrow keys to move
-      </p>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hidden rounded-full lg:flex"
+          >
+            <Keyboard data-icon="inline-start" />
+            Shortcuts
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-80 gap-2 rounded-2xl p-4 text-sm">
+          <Shortcut keys={["Click", "Space"]}>Tick, or add one step</Shortcut>
+          <Shortcut keys={["Shift+Click", "−"]}>Take a step away</Shortcut>
+          <Shortcut keys={["⌫"]}>Clear</Shortcut>
+          <Shortcut keys={["0–9", "Right-click"]}>Type an exact amount</Shortcut>
+          <Shortcut keys={["← → ↑ ↓"]}>Move</Shortcut>
+          <Shortcut keys={["PgUp", "PgDn"]}>Previous or next week</Shortcut>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function Shortcut({ keys, children }: { keys: string[]; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="text-muted-foreground">{children}</span>
+      <span className="flex gap-1">
+        {keys.map((key) => (
+          <Key key={key}>{key}</Key>
+        ))}
+      </span>
     </div>
   );
 }
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="bg-muted text-foreground rounded border px-1 py-0.5 font-sans text-[0.6875rem]">
+    <kbd className="bg-muted text-foreground rounded-md px-1.5 py-0.5 font-sans text-[0.6875rem]">
       {children}
     </kbd>
   );

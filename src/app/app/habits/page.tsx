@@ -66,11 +66,8 @@ function toListItem(
 export default function HabitsPage() {
   return (
     <>
-      <PageHeader
-        title="Habits"
-        description="Everything you track. Open a habit for its history, or change how it works."
-      >
-        <Button asChild>
+      <PageHeader title="Habits">
+        <Button asChild className="rounded-full">
           <Link href="/app/habits/new">
             <Plus data-icon="inline-start" />
             New habit
@@ -98,7 +95,7 @@ async function Habits() {
         <EmptyState
           icon={ListChecks}
           title="No habits yet"
-          description="Create one, set when it is due, and it will appear as a row on your grid."
+          description="Each one becomes a row on your grid."
         >
           <Button asChild size="lg">
             <Link href="/app/habits/new">Create your first habit</Link>
@@ -110,12 +107,7 @@ async function Habits() {
 
       {archived.length > 0 && (
         <section className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="text-lg font-semibold">Archived</h2>
-            <p className="text-muted-foreground text-sm">
-              Off the grid, with their history kept. Restore one to pick it up again.
-            </p>
-          </div>
+          <h2 className="text-muted-foreground text-sm font-medium">Archived</h2>
           <HabitList items={archived} archived />
         </section>
       )}

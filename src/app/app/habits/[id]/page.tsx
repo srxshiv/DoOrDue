@@ -171,7 +171,7 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
           <div className="flex min-w-0 items-center gap-4">
             <span
               aria-hidden
-              className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-(--habit)/12 text-3xl leading-none"
+              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-(--habit)/12 text-3xl leading-none"
             >
               {habit.icon ?? <span className="size-4 rounded-full bg-(--habit)" />}
             </span>
@@ -188,7 +188,7 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
           </div>
           <div className="flex items-center gap-2">
             {!definition.archived && (
-              <Button asChild variant="outline">
+              <Button asChild variant="secondary" className="rounded-full">
                 <Link href={`/app/habits/${habit.id}/edit`}>
                   <Pencil data-icon="inline-start" />
                   Edit
@@ -234,76 +234,61 @@ async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "para
 
       <section
         aria-label="Progress by period"
-        className="bg-border grid gap-px overflow-hidden rounded-xl border sm:grid-cols-3"
+        className="surface grid gap-6 p-5 sm:grid-cols-3 sm:p-6"
       >
         {periods.map(({ label, performance }) => (
-          <div key={label} className="bg-background flex flex-col gap-2.5 p-5">
+          <div
+            key={label}
+            title={
+              performance.settled === 0
+                ? undefined
+                : `${performance.complete} of ${pluralize(performance.settled, stats.streaks.unit)} done`
+            }
+            className="flex flex-col gap-2.5"
+          >
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-muted-foreground text-sm">{label}</span>
-              <span className="text-xl font-semibold tabular-nums">
+              <span className="text-lg font-semibold tabular-nums">
                 {formatRate(performance.completionRate)}
               </span>
             </div>
-            <Meter value={performance.completionRate ?? 0} className="text-(--habit)" />
-            <span className="text-muted-foreground text-sm">
-              {performance.settled === 0
-                ? "Nothing due yet"
-                : `${performance.complete} of ${pluralize(performance.settled, stats.streaks.unit)} done`}
-            </span>
+            <Meter value={performance.completionRate ?? 0} className="h-1.5 text-(--habit)" />
           </div>
         ))}
       </section>
 
-      <section
-        aria-labelledby="history-heading"
-        className="flex flex-col gap-4 rounded-xl border p-5"
-      >
-        <div className="flex flex-col gap-0.5">
-          <h2 id="history-heading" className="text-base font-semibold">
-            History
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Every day of the last year. Hover a square for the date.
-          </p>
-        </div>
+      <section aria-labelledby="history-heading" className="surface flex flex-col gap-4 p-5 sm:p-6">
+        <h2 id="history-heading" className="text-base font-semibold">
+          History
+        </h2>
         <HistoryCalendar calendar={stats.calendar} color={habit.color} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section
           aria-labelledby="weekly-heading"
-          className="flex flex-col gap-4 rounded-xl border p-5 lg:col-span-2"
+          className="surface flex flex-col gap-4 p-5 sm:p-6 lg:col-span-2"
         >
-          <div className="flex flex-col gap-0.5">
-            <h2 id="weekly-heading" className="text-base font-semibold">
-              Week by week
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              The share of what was due each week that got done.
-            </p>
-          </div>
+          <h2 id="weekly-heading" className="text-base font-semibold">
+            Week by week
+          </h2>
           <WeeklyChart points={stats.weeks.slice(-CHART_WEEKS).map(toWeeklyPoint)} />
         </section>
 
-        <section
-          aria-labelledby="goals-heading"
-          className="flex flex-col gap-4 rounded-xl border p-5"
-        >
+        <section aria-labelledby="goals-heading" className="surface flex flex-col gap-4 p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="goals-heading" className="text-base font-semibold">
               Goals
             </h2>
             <Link
               href={`/app/goals/new?habit=${habit.id}`}
-              className="text-sm font-medium underline underline-offset-4"
+              className="text-primary text-sm font-medium hover:underline"
             >
               New goal
             </Link>
           </div>
           {goals.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              No goal counts this habit yet. Set one to aim at a number or a deadline.
-            </p>
+            <p className="text-muted-foreground text-sm">None yet.</p>
           ) : (
             <div className="flex flex-col gap-3">
               {goals.map((view) => (

@@ -18,14 +18,14 @@ function formatTotal(total: number, measurement: Measurement, unitLabel: string 
 
 type TileProps = { label: string; value: ReactNode; detail: string };
 
+/** The detail is kept for hovering: the tile itself shows only the number. */
 function Tile({ label, value, detail }: TileProps) {
   return (
-    <div className="bg-background flex flex-col gap-1.5 p-5">
+    <div title={detail} className="flex flex-col gap-2">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="flex items-center gap-2 text-2xl leading-tight font-semibold tracking-tight tabular-nums">
+      <dd className="flex items-center gap-2 text-2xl leading-none font-semibold tracking-tight tabular-nums">
         {value}
       </dd>
-      <dd className="text-muted-foreground text-sm">{detail}</dd>
     </div>
   );
 }
@@ -41,9 +41,9 @@ export function StatTiles({ stats, measurement, unitLabel }: StatTilesProps) {
         : `Consistency ${consistency ?? 0}, counting partly done days`;
 
   return (
-    <dl className="bg-border grid h-full grid-cols-2 gap-px overflow-hidden rounded-xl border xl:grid-cols-4">
+    <dl className="surface grid h-full grid-cols-2 content-around gap-x-6 gap-y-8 p-5 sm:p-6">
       <Tile
-        label="Current streak"
+        label="Streak"
         value={
           <>
             <Flame
@@ -63,7 +63,7 @@ export function StatTiles({ stats, measurement, unitLabel }: StatTilesProps) {
         }
       />
       <Tile
-        label="Longest streak"
+        label="Best"
         value={
           <>
             <Trophy aria-hidden className="text-muted-foreground/60 size-5" />
@@ -74,14 +74,10 @@ export function StatTiles({ stats, measurement, unitLabel }: StatTilesProps) {
       />
       <Tile label="Completion" value={formatRate(completionRate)} detail={rateDetail} />
       {measurement === "BOOLEAN" ? (
-        <Tile
-          label="Total completions"
-          value={formatNumber(daysCheckedIn)}
-          detail="Since the habit began"
-        />
+        <Tile label="Total" value={formatNumber(daysCheckedIn)} detail="Since the habit began" />
       ) : (
         <Tile
-          label="Total logged"
+          label="Total"
           value={formatTotal(total, measurement, unitLabel)}
           detail={`Across ${pluralize(daysCheckedIn, "day")}`}
         />

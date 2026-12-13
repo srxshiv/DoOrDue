@@ -28,7 +28,7 @@ test("time is clocked from the grid, typed into a cell and topped up past the ta
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Study");
   await page.getByRole("button", { name: "Duration", exact: true }).click();
   await page.getByRole("textbox", { name: "Target", exact: true }).fill("2h");
-  await expect(page.getByText("= 2 h each day it is due.")).toBeVisible();
+  await expect(page.getByText("= 2 h", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Create habit" }).click();
   await expect(page).toHaveURL(/\/app\/habits$/);
 
@@ -47,8 +47,7 @@ test("time is clocked from the grid, typed into a cell and topped up past the ta
   await page.reload();
   await expect(clocks).toContainText("0:50:");
   await page
-    .getByRole("row")
-    .filter({ hasText: "Every day" })
+    .getByRole("rowheader")
     .getByRole("button", { name: "Stop the clock on Study" })
     .click();
   await expect(page.getByText("Added 50 min to Study.")).toBeVisible();
@@ -72,8 +71,18 @@ test("time is clocked from the grid, typed into a cell and topped up past the ta
   const card = page.getByRole("region", { name: "Today" });
   await expect(card).toContainText("3 h / 2 h");
   await expect(card).toContainText("1 h over the target");
+  // The page arrives as HTML first; retry until its buttons respond. Opening is safe to repeat.
+  const setTime = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await setTime.isVisible())) await card.getByRole("button", { name: "Set time" }).click();
+    await expect(setTime).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.type("3h 30m");
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("3 h 30 min / 2 h");
   await card.getByRole("button", { name: "Add 30 min" }).click();
-  await expect(card).toContainText("3 h 30 min / 2 h");
+  await expect(card).toContainText("4 h / 2 h");
+  await expect(card).toHaveAttribute("aria-busy", "false");
   await page.reload();
-  await expect(card).toContainText("3 h 30 min / 2 h");
+  await expect(card).toContainText("4 h / 2 h");
 });

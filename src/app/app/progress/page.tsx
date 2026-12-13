@@ -100,10 +100,7 @@ type Context = {
 export default function ProgressPage({ searchParams }: PageProps<"/app/progress">) {
   return (
     <>
-      <PageHeader
-        title="Progress"
-        description="How consistent you have been across every habit, over any stretch of time."
-      />
+      <PageHeader title="Progress" />
       <Suspense fallback={<DashboardSkeleton />}>
         <Progress searchParams={searchParams} />
       </Suspense>
@@ -125,7 +122,7 @@ async function Progress({ searchParams }: Pick<PageProps<"/app/progress">, "sear
       <EmptyState
         icon={ChartColumn}
         title="Nothing to chart yet"
-        description="Create a habit and check in for a few days. Trends, streaks and patterns show up here."
+        description="Check in for a few days and your trends appear here."
       >
         <Button asChild size="lg">
           <Link href="/app/habits/new">Create a habit</Link>
@@ -166,12 +163,11 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("flex flex-col gap-4 rounded-xl border p-5", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-base font-semibold">{title}</h2>
-          {description && <p className="text-muted-foreground text-sm">{description}</p>}
-        </div>
+    <section className={cn("surface flex flex-col gap-4 p-5 sm:p-6", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 title={description} className="text-base font-semibold">
+          {title}
+        </h2>
         {action}
       </div>
       {children}
@@ -305,7 +301,7 @@ function Overview({ query, range, histories, now, weekStartsOn }: Context) {
       detail: `Of ${pluralize(totals.dueDays, "day")} with something due`,
     },
     {
-      label: "Longest perfect run",
+      label: "Best run",
       value: pluralize(streak.best, "day"),
       detail: "Days in a row with everything done",
     },
@@ -321,14 +317,13 @@ function Overview({ query, range, histories, now, weekStartsOn }: Context) {
 
   return (
     <>
-      <dl className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-xl border lg:grid-cols-4">
+      <dl className="surface grid grid-cols-2 gap-x-6 gap-y-6 p-5 sm:p-6 lg:grid-cols-4">
         {figures.map((figure) => (
-          <div key={figure.label} className="bg-background flex flex-col gap-1 p-4 lg:px-6 lg:py-5">
+          <div key={figure.label} title={figure.detail} className="flex flex-col gap-2">
             <dt className="text-muted-foreground text-sm">{figure.label}</dt>
-            <dd className="text-2xl leading-tight font-semibold tracking-tight tabular-nums">
+            <dd className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
               {figure.value}
             </dd>
-            <dd className="text-muted-foreground text-sm">{figure.detail}</dd>
           </div>
         ))}
       </dl>
@@ -356,10 +351,7 @@ function Overview({ query, range, histories, now, weekStartsOn }: Context) {
 
         <Panel title="Insights" description="What the numbers say, in plain words.">
           {insights.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Not enough history in this period yet. Patterns start to show after a week or so of
-              check-ins.
-            </p>
+            <p className="text-muted-foreground text-sm">Not enough history yet.</p>
           ) : (
             <ul className="flex flex-col gap-1">
               {insights.map((insight) => {

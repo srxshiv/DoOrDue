@@ -13,10 +13,7 @@ export const metadata: Metadata = { title: "New goal" };
 export default function NewGoalPage({ searchParams }: PageProps<"/app/goals/new">) {
   return (
     <>
-      <PageHeader
-        title="New goal"
-        description="A number to reach and a date to reach it by. Link habits and it keeps score for you."
-      />
+      <PageHeader title="New goal" />
       <Suspense fallback={<FormSkeleton />}>
         <NewGoalForm searchParams={searchParams} />
       </Suspense>

@@ -41,7 +41,12 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="rounded-full" aria-label="Account menu">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="bg-accent hover:bg-accent/70 rounded-full"
+          aria-label="Account menu"
+        >
           <span className="text-xs font-medium">{getInitials(name)}</span>
         </Button>
       </DropdownMenuTrigger>
