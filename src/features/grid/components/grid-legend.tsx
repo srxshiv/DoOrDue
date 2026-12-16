@@ -87,7 +87,7 @@ function Shortcut({ keys, children }: { keys: string[]; children: ReactNode }) {
 
 function Key({ children }: { children: ReactNode }) {
   return (
-    <kbd className="bg-muted text-foreground rounded-md px-1.5 py-0.5 font-sans text-[0.6875rem]">
+    <kbd className="bg-muted text-foreground rounded-md px-1.5 py-0.5 font-sans text-xs">
       {children}
     </kbd>
   );

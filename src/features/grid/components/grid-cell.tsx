@@ -104,9 +104,9 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
       title={label}
       aria-disabled={writable ? undefined : true}
       className={cn(
-        "group/cell focus-visible:ring-ring border-border/50 flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
+        "group/cell focus-visible:ring-ring border-line flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
         writable && "hover:bg-muted/70",
-        startsWeek && "border-l-foreground/15",
+        startsWeek && "border-l-foreground/25 dark:border-l-foreground/15",
         isToday && "bg-accent/60",
       )}
     >

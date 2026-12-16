@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateSettings } from "@/features/settings/actions";
 import { ModePicker } from "@/features/appearance/mode-picker";
-import { PalettePicker } from "@/features/appearance/palette-picker";
 
 type SettingsFormProps = {
   name: string;
@@ -61,8 +60,7 @@ export function SettingsForm({
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <Group title="Appearance">
-        <ModePicker className="max-w-xs" />
-        <PalettePicker />
+        <ModePicker className="max-w-56" />
       </Group>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">

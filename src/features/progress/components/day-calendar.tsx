@@ -133,14 +133,14 @@ export function DayCalendar(props: DayCalendarProps) {
                     {day.dayOfMonth}
                   </span>
                   {judged && day.missed > 0 && (
-                    <span className="text-destructive text-[0.6875rem] font-medium max-sm:hidden">
+                    <span className="text-destructive text-xs font-medium max-sm:hidden">
                       {day.missed} missed
                     </span>
                   )}
                 </span>
                 {judged && (
                   <span className="flex flex-col gap-1">
-                    <span className="text-muted-foreground text-[0.6875rem] leading-none tabular-nums">
+                    <span className="text-muted-foreground text-xs leading-none tabular-nums">
                       <span className="text-foreground font-semibold">{day.done}</span>/
                       {day.expected}
                     </span>

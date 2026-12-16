@@ -41,7 +41,7 @@ export function StatTiles({ stats, measurement, unitLabel }: StatTilesProps) {
         : `Consistency ${consistency ?? 0}, counting partly done days`;
 
   return (
-    <dl className="surface grid h-full grid-cols-2 content-around gap-x-6 gap-y-8 p-5 sm:p-6">
+    <dl className="surface grid h-full grid-cols-2 content-center gap-x-6 gap-y-10 p-5 sm:p-8">
       <Tile
         label="Streak"
         value={

@@ -24,7 +24,7 @@ export function SegmentedLinks({ label, items, className }: SegmentedLinksProps)
           className={cn(
             "focus-visible:ring-ring/50 relative rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3",
             item.current
-              ? "bg-card text-foreground shadow-sm"
+              ? "bg-card text-foreground ring-border ring-1"
               : "text-muted-foreground hover:text-foreground",
           )}
         >

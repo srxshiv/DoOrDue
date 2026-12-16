@@ -3,7 +3,8 @@
 A habit tracker built around a grid: habits down the side, days across the top.
 
 - **Grid** — tick, count or time each habit by day, with today, the streak, the week, the month
-  and your goals summed up above it.
+  and your goals summed up above it. The All time view shows each habit since it began, a dot a
+  day, filled on the days it was done.
 - **Habits** — create and manage habits; each has its own page with today's check-in, streaks, a
   year of history and the goals it feeds.
 - **Clock** — a habit measured in time (study 5 hours, read 30 minutes) has a clock to start
@@ -15,9 +16,9 @@ A habit tracker built around a grid: habits down the side, days across the top.
 - **Goals** — a number to reach by a date. Goals linked to habits are worked out from check-ins;
   a goal can also be tracked by hand.
 
-Six colour themes (Sage, Ocean, Lavender, Clay, Rose, Graphite), each in light and dark, are
-chosen from the palette button in the header or in Settings and remembered on the device. Every
-colour is derived from one theme hue in `src/app/globals.css`. Sign-up asks only for an email and
+Light and dark themes, switched from the header or Settings and remembered on the device. Both
+are matte: an off-white page with white cards in light mode, a dark grey page with lighter grey
+cards in dark mode, with one sage accent (`src/app/globals.css`). Text is set in Figtree. Sign-up asks only for an email and
 a password; a first name is taken from the email and can be changed in Settings. Google sign-in
 appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
 

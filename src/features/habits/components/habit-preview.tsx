@@ -78,7 +78,7 @@ export function HabitPreview({ state, today }: HabitPreviewProps) {
             const expectation = draft ? getExpectation(draft.definition, day) : "none";
             return (
               <li key={day} className="flex flex-col items-center gap-1.5">
-                <span className="text-muted-foreground text-[0.6875rem] leading-none">
+                <span className="text-muted-foreground text-xs leading-none">
                   {heading.weekday}
                 </span>
                 <span

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { PALETTE_SCRIPT } from "@/features/appearance/palettes";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
+// Open, friendly letterforms that stay readable small, with equal-width digits for the grid.
+const sans = Figtree({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -20,12 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        {/* Applies the chosen colour theme before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
-      </head>
       <body className="flex min-h-full flex-col">
         <ThemeProvider
           attribute="class"

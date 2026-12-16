@@ -57,6 +57,9 @@ export function expandToWeeks(range: DateRange, weekStartsOn: WeekStart): DateRa
   return { from: startOfWeek(range.from, weekStartsOn), to: endOfWeek(range.to, weekStartsOn) };
 }
 
+/** Every habit since it began, a dot a day. It has no dates to move between. */
+export const ALL_TIME_HREF = "/app/grid?view=all";
+
 export function buildGridHref(view: GridView, date: LocalDate | null): string {
   const params = new URLSearchParams();
   if (view !== "week") params.set("view", view);
@@ -68,6 +71,12 @@ export function buildGridHref(view: GridView, date: LocalDate | null): string {
 function getMonthName(month: number, length: "long" | "short"): string {
   const name = MONTHS[month - 1] ?? "";
   return length === "short" ? name.slice(0, 3) : name;
+}
+
+/** "3 Jun 2026". */
+export function formatDayMonthYear(date: LocalDate): string {
+  const { year, month, day } = getDateParts(date);
+  return `${day} ${getMonthName(month, "short")} ${year}`;
 }
 
 /** "December 2026" for a month, "30 Nov – 6 Dec 2026" for a week. */

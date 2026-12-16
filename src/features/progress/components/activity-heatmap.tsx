@@ -59,7 +59,7 @@ export function ActivityHeatmap({ days, today, dayHref, selected }: ActivityHeat
               <span
                 key={start?.date ?? index}
                 aria-hidden
-                className="text-muted-foreground h-4 text-[0.625rem] leading-4 whitespace-nowrap"
+                className="text-muted-foreground h-4 text-[0.6875rem] leading-4 whitespace-nowrap"
               >
                 {changed ? MONTHS[month - 1] : ""}
               </span>
@@ -72,7 +72,7 @@ export function ActivityHeatmap({ days, today, dayHref, selected }: ActivityHeat
               <span
                 key={`label-${row}`}
                 aria-hidden
-                className="text-muted-foreground pr-1.5 text-[0.625rem] leading-(--square)"
+                className="text-muted-foreground pr-1.5 text-[0.6875rem] leading-(--square)"
               >
                 {row % 2 === 0 && sample ? WEEKDAYS[getWeekday(sample.date)] : ""}
               </span>,

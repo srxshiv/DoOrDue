@@ -377,7 +377,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
         >
           <div
             role="row"
-            className="bg-card border-border/70 sticky top-0 z-20 grid border-b"
+            className="bg-card border-line sticky top-0 z-20 grid border-b"
             style={{ gridTemplateColumns: columns }}
           >
             <div role="columnheader" className="bg-card sticky left-0 z-10">
@@ -393,8 +393,10 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   aria-label={formatLongDate(day)}
                   data-today-heading={isToday ? "" : undefined}
                   className={cn(
-                    "border-border/50 flex min-w-0 flex-col items-center gap-1 border-l py-3",
-                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/15",
+                    "border-line flex min-w-0 flex-col items-center gap-1 border-l py-3",
+                    column > 0 &&
+                      getWeekday(day) === weekStartsOn &&
+                      "border-l-foreground/25 dark:border-l-foreground/15",
                     isToday && "bg-accent/60",
                   )}
                 >
@@ -430,7 +432,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
               key={habit.id}
               role="row"
               data-habit-color={habit.color}
-              className="group/row border-border/60 grid border-b last-of-type:border-b-0"
+              className="group/row border-line grid border-b last-of-type:border-b-0"
               style={{ gridTemplateColumns: columns }}
             >
               <div
@@ -494,7 +496,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
 
           <div
             role="row"
-            className="bg-card border-border/70 sticky bottom-0 z-20 grid border-t"
+            className="bg-card border-line sticky bottom-0 z-20 grid border-t"
             style={{ gridTemplateColumns: columns, marginTop: -1 }}
           >
             <div
@@ -512,8 +514,10 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   aria-readonly
                   aria-label={`${formatLongDate(day)}: ${tally.done} of ${tally.expected} done`}
                   className={cn(
-                    "text-brand border-border/50 flex h-11 items-center justify-center border-l px-1.5",
-                    column > 0 && getWeekday(day) === weekStartsOn && "border-l-foreground/15",
+                    "text-brand border-line flex h-11 items-center justify-center border-l px-1.5",
+                    column > 0 &&
+                      getWeekday(day) === weekStartsOn &&
+                      "border-l-foreground/25 dark:border-l-foreground/15",
                     column === todayColumn && "bg-accent/60",
                   )}
                 >

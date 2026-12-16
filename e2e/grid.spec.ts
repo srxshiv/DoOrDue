@@ -149,3 +149,21 @@ test("an N-times-a-week habit is done for the week once the count is reached", a
   await expect(cell(page, "Gym", "Done")).toHaveCount(1);
   await expect(cell(page, "Gym", "Upcoming")).toHaveCount(0);
 });
+
+test("all time shows each habit since it began, a dot a day", async ({ page }) => {
+  await signUp(page);
+  await createHabit(page, "Read");
+  await page.goto("/app/grid");
+  await cell(page, "Read", "Due today").click();
+  await expect(page.getByRole("grid")).toHaveAttribute("aria-busy", "false");
+
+  await page
+    .getByRole("navigation", { name: "View" })
+    .getByRole("link", { name: "All time" })
+    .click();
+  await expect(page).toHaveURL(/view=all/);
+  await expect(page.getByRole("heading", { name: "All time", level: 1 })).toBeVisible();
+  const card = page.getByRole("listitem").filter({ hasText: "Read" });
+  await expect(card).toContainText("Since");
+  await expect(card.getByRole("img", { name: /^Read: done on 1 day of 1 since / })).toBeVisible();
+});

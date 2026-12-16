@@ -58,7 +58,7 @@ export function HistoryCalendar({ calendar, color }: HistoryCalendarProps) {
             <span
               key={week[0]?.date ?? index}
               aria-hidden
-              className="text-muted-foreground h-4 overflow-visible text-[0.625rem] leading-4 whitespace-nowrap"
+              className="text-muted-foreground h-4 overflow-visible text-[0.6875rem] leading-4 whitespace-nowrap"
             >
               {getMonthLabel(week, calendar[index - 1])}
             </span>
@@ -71,7 +71,7 @@ export function HistoryCalendar({ calendar, color }: HistoryCalendarProps) {
               <span
                 key={`label-${row}`}
                 aria-hidden
-                className="text-muted-foreground pr-1.5 text-[0.625rem] leading-3"
+                className="text-muted-foreground pr-1.5 text-[0.6875rem] leading-3"
               >
                 {row % 2 === 0 ? WEEKDAY_LETTERS[weekday] : ""}
               </span>,

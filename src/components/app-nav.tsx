@@ -52,7 +52,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-md md:hidden"
+      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       {LINKS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
@@ -62,7 +62,7 @@ export function MobileNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex flex-col items-center gap-1 py-2.5 text-[0.6875rem] outline-none",
+              "relative flex flex-col items-center gap-1 py-2.5 text-xs outline-none",
               active ? "text-primary font-medium" : "text-muted-foreground",
             )}
           >

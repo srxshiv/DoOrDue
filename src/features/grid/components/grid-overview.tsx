@@ -54,7 +54,7 @@ function WeekBars({ days }: { days: readonly OverviewDay[] }) {
           key={day.date}
           title={WEEKDAY_INITIALS[getWeekday(day.date)]}
           className={cn(
-            "bg-brand/15 relative h-full w-2.5 overflow-hidden rounded-full",
+            "bg-brand/20 relative h-full w-2.5 overflow-hidden rounded-full",
             day.isToday && "ring-brand/40 ring-1",
           )}
         >

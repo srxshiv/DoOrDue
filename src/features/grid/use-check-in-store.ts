@@ -56,14 +56,20 @@ export function useCheckInStore(
   const desired = useRef(new Map<string, number>());
   const inFlight = useRef(new Set<string>());
   const mounted = useRef(true);
+  // Saves the server's data has not been fetched since. The page shown after leaving may have
+  // been drawn without them, even when they finished before the grid was gone.
+  const unseenSaves = useRef(0);
   const afterLeaving = useRef(onSavedAfterLeaving);
   useEffect(() => {
     afterLeaving.current = onSavedAfterLeaving;
   });
   useEffect(() => {
     mounted.current = true;
+    const flying = inFlight.current;
     return () => {
       mounted.current = false;
+      // A save still on its way refreshes once it lands; see `send`.
+      if (unseenSaves.current > 0 && flying.size === 0) afterLeaving.current?.();
     };
   }, []);
 
@@ -84,6 +90,7 @@ export function useCheckInStore(
 
         if (result.ok) {
           savedAny = true;
+          unseenSaves.current += 1;
           const entry = result.data;
           setSaved((current) =>
             entry.value === 0 ? without(current, key) : new Map(current).set(key, entry),
@@ -128,7 +135,10 @@ export function useCheckInStore(
   }, [saving]);
 
   /** Call just before asking the server for fresh data: everything saved so far will be in it. */
-  const noteRefresh = useCallback(() => setRecent(new Map()), []);
+  const noteRefresh = useCallback(() => {
+    unseenSaves.current = 0;
+    setRecent(new Map());
+  }, []);
 
   /** Takes in a value saved some other way, such as by stopping a clock. */
   const applySaved = useCallback((entry: CheckInEntry) => {

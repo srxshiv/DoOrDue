@@ -52,7 +52,7 @@ function RecentStrip({ cells }: { cells: readonly CellState[] }) {
 export function HabitList({ items, archived }: HabitListProps) {
   return (
     <div className="surface">
-      <ul className="divide-border/60 divide-y">
+      <ul className="divide-line divide-y">
         {items.map(({ habit, summary, status, paused, recent, streaks, rate }, index) => (
           <li
             key={habit.id}

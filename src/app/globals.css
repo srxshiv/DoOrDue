@@ -4,6 +4,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The two smallest sizes are nudged up: they carry labels and figures that must stay legible. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.375rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -26,6 +34,7 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
+  --color-line: var(--line);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -56,35 +65,38 @@
 }
 
 /*
- * Every colour is worked out from one theme hue, so a theme is a single number. --tint is how
- * much of the hue the neutral surfaces take; --accent-c is how colourful the accent is.
+ * Surfaces are plain and matte: an off-white page with near-white cards in light mode, a dark grey
+ * page with lighter grey cards in dark mode. One sage accent (--hue, --accent-c) colours buttons,
+ * progress and the heatmap.
  */
 :root {
   --hue: 160;
-  --tint: 0.014;
   --accent-c: 0.12;
-  --primary-l: 0.5;
-  --brand-l: 0.6;
+  --primary-l: 0.48;
+  --brand-l: 0.58;
   --radius: 0.875rem;
 
-  --background: oklch(0.985 calc(var(--tint) * 0.5) var(--hue));
-  --foreground: oklch(0.24 calc(var(--tint) * 1.5) var(--hue));
-  --card: oklch(1 0 0);
+  --background: oklch(0.948 0.006 85);
+  --foreground: oklch(0.21 0.006 85);
+  --card: oklch(0.995 0.002 85);
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: oklch(0.998 0.001 85);
   --popover-foreground: var(--foreground);
   --primary: oklch(var(--primary-l) var(--accent-c) var(--hue));
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 var(--tint) var(--hue));
+  --secondary: oklch(0.925 0.006 85);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.955 var(--tint) var(--hue));
-  --muted-foreground: oklch(0.53 calc(var(--tint) * 2) var(--hue));
-  --accent: oklch(0.945 calc(var(--tint) * 1.5) var(--hue));
+  --muted: oklch(0.928 0.006 85);
+  /* Dark enough to read comfortably on the paper, not just to hint. */
+  --muted-foreground: oklch(0.45 0.008 85);
+  --accent: oklch(0.912 0.007 85);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.58 0.2 25);
-  --border: oklch(0.915 var(--tint) var(--hue));
-  --input: oklch(0.9 var(--tint) var(--hue));
-  --ring: oklch(0.7 var(--accent-c) var(--hue));
+  --destructive: oklch(0.55 0.19 25);
+  --border: oklch(0.86 0.006 85);
+  --input: oklch(0.83 0.007 85);
+  /* The rules between grid cells and table rows: quieter than a card's edge, still plain to see. */
+  --line: oklch(0.885 0.006 85);
+  --ring: oklch(0.68 var(--accent-c) var(--hue));
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -92,13 +104,13 @@
   --chart-5: oklch(0.269 0 0);
   /* The app's own accent, for progress that belongs to no single habit. */
   --brand: oklch(var(--brand-l) var(--accent-c) var(--hue));
-  --warn: oklch(0.72 0.14 70);
+  --warn: oklch(0.68 0.14 65);
   /* Heatmap steps: one hue, more done is darker. 0 is a day with nothing done. */
-  --heat-0: oklch(0.935 var(--tint) var(--hue));
-  --heat-1: oklch(0.88 calc(var(--accent-c) * 0.45) var(--hue));
-  --heat-2: oklch(0.78 calc(var(--accent-c) * 0.8) var(--hue));
-  --heat-3: oklch(0.66 var(--accent-c) var(--hue));
-  --heat-4: oklch(0.5 calc(var(--accent-c) * 0.95) var(--hue));
+  --heat-0: oklch(0.9 0.006 85);
+  --heat-1: oklch(0.86 calc(var(--accent-c) * 0.45) var(--hue));
+  --heat-2: oklch(0.76 calc(var(--accent-c) * 0.8) var(--hue));
+  --heat-3: oklch(0.64 var(--accent-c) var(--hue));
+  --heat-4: oklch(0.48 calc(var(--accent-c) * 0.95) var(--hue));
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -112,55 +124,27 @@
 .dark {
   --primary-l: 0.76;
   --brand-l: 0.74;
-  --background: oklch(0.175 calc(var(--tint) * 1.2) var(--hue));
-  --foreground: oklch(0.95 calc(var(--tint) * 0.6) var(--hue));
-  --card: oklch(0.21 calc(var(--tint) * 1.4) var(--hue));
-  --popover: oklch(0.23 calc(var(--tint) * 1.4) var(--hue));
-  --primary-foreground: oklch(0.2 calc(var(--tint) * 2) var(--hue));
-  --secondary: oklch(0.26 calc(var(--tint) * 1.5) var(--hue));
-  --muted: oklch(0.25 calc(var(--tint) * 1.5) var(--hue));
-  --muted-foreground: oklch(0.7 calc(var(--tint) * 2) var(--hue));
-  --accent: oklch(0.27 calc(var(--tint) * 2) var(--hue));
+  --background: oklch(0.215 0 0);
+  --foreground: oklch(0.93 0 0);
+  --card: oklch(0.245 0 0);
+  --popover: oklch(0.265 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.29 0 0);
+  --muted: oklch(0.285 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.3 0 0);
   --destructive: oklch(0.7 0.17 22);
-  --border: oklch(1 0 0 / 9%);
+  --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 14%);
+  --line: oklch(1 0 0 / 5%);
   --ring: oklch(0.6 var(--accent-c) var(--hue));
   --warn: oklch(0.8 0.14 80);
   /* On a dark surface more done is brighter. */
-  --heat-0: oklch(0.26 calc(var(--tint) * 1.5) var(--hue));
-  --heat-1: oklch(0.35 calc(var(--accent-c) * 0.5) var(--hue));
-  --heat-2: oklch(0.47 calc(var(--accent-c) * 0.8) var(--hue));
-  --heat-3: oklch(0.61 var(--accent-c) var(--hue));
-  --heat-4: oklch(0.78 calc(var(--accent-c) * 1.1) var(--hue));
-}
-
-/* The themes. Sage is the default above. */
-[data-palette="ocean"] {
-  --hue: 240;
-}
-[data-palette="lavender"] {
-  --hue: 295;
-  --accent-c: 0.11;
-}
-[data-palette="clay"] {
-  --hue: 50;
-  --accent-c: 0.11;
-  --tint: 0.016;
-}
-[data-palette="rose"] {
-  --hue: 10;
-  --accent-c: 0.13;
-}
-[data-palette="graphite"] {
-  --hue: 260;
-  --tint: 0.005;
-  --accent-c: 0.015;
-  --primary-l: 0.3;
-  --brand-l: 0.45;
-}
-.dark[data-palette="graphite"] {
-  --primary-l: 0.9;
-  --brand-l: 0.82;
+  --heat-0: oklch(0.29 0 0);
+  --heat-1: oklch(0.37 calc(var(--accent-c) * 0.5) var(--hue));
+  --heat-2: oklch(0.49 calc(var(--accent-c) * 0.8) var(--hue));
+  --heat-3: oklch(0.62 var(--accent-c) var(--hue));
+  --heat-4: oklch(0.79 calc(var(--accent-c) * 1.1) var(--hue));
 }
 
 @layer base {
@@ -169,6 +153,15 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 0.96875rem;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.012em;
+    text-wrap: balance;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -179,13 +172,11 @@
   }
 }
 
-/* A soft card: a hairline edge and the faintest shadow, no hard border. */
+/* A matte card: one hairline edge, no shadow. */
 @utility surface {
   background-color: var(--card);
   border-radius: calc(var(--radius) * 1.4);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent),
-    0 1px 3px color-mix(in oklab, var(--foreground) 4%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 [data-habit-color="emerald"] {

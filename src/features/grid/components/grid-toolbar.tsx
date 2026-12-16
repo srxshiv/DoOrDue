@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { LinkPending } from "@/components/link-pending";
-import { SegmentedLinks } from "@/components/segmented-links";
 import { Button } from "@/components/ui/button";
+import { GridViewSwitch } from "@/features/grid/components/grid-view-switch";
 import { buildGridHref, type GridView } from "@/features/grid/grid-range";
 import type { LocalDate } from "@/features/habits/rules/local-date";
 
@@ -44,14 +44,7 @@ export function GridToolbar(props: GridToolbarProps) {
           </Link>
         </Button>
       )}
-      <SegmentedLinks
-        label="View"
-        className="ml-auto"
-        items={[
-          { href: buildGridHref("week", anchor), label: "Week", current: view === "week" },
-          { href: buildGridHref("month", anchor), label: "Month", current: view === "month" },
-        ]}
-      />
+      <GridViewSwitch current={view} anchor={anchor} className="ml-auto" />
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function PerformanceTable({ rows }: { rows: readonly PerformanceRow[] }) 
     <div className="surface overflow-x-auto">
       <table className="w-full min-w-[56rem] text-sm">
         <thead>
-          <tr className="text-muted-foreground border-border/60 border-b text-left text-xs">
+          <tr className="text-muted-foreground border-line border-b text-left text-xs">
             <th scope="col" className="px-5 py-3 font-medium">
               Habit
             </th>
@@ -57,7 +57,7 @@ export function PerformanceTable({ rows }: { rows: readonly PerformanceRow[] }) 
             </th>
           </tr>
         </thead>
-        <tbody className="divide-border/60 divide-y">
+        <tbody className="divide-line divide-y">
           {rows.map((row) => {
             const { habit, performance, goals } = row;
             const { streaks } = performance;

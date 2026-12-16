@@ -69,7 +69,7 @@ function Summary({ views }: { views: readonly GoalView[] }) {
       {figures.map((figure) => (
         <div
           key={figure.label}
-          className="bg-card flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_7%,transparent)]"
+          className="bg-card ring-border flex items-baseline gap-1.5 rounded-full px-3.5 py-1.5 text-sm ring-1 ring-inset"
         >
           <dd className="font-semibold tabular-nums">{figure.value}</dd>
           <dt className="text-muted-foreground">{figure.label}</dt>
