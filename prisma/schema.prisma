@@ -14,9 +14,15 @@ datasource db {
 model User {
   id            String   @id
   name          String
+  /// Accounts made with a username alone hold a placeholder at the reserved .invalid domain
+  /// until a real address is verified, because Better Auth requires an email on every user.
   email         String   @unique
   emailVerified Boolean  @default(false) @map("email_verified")
   image         String?
+  /// Lowercased, so uniqueness ignores case. Null until a Google or older account picks one.
+  username        String? @unique
+  /// The username as the user typed it.
+  displayUsername String? @map("display_username")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

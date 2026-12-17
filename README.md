@@ -18,9 +18,10 @@ A habit tracker built around a grid: habits down the side, days across the top.
 
 Light and dark themes, switched from the header or Settings and remembered on the device. Both
 are matte: an off-white page with white cards in light mode, a dark grey page with lighter grey
-cards in dark mode, with one sage accent (`src/app/globals.css`). Text is set in Figtree. Sign-up asks only for an email and
-a password; a first name is taken from the email and can be changed in Settings. Google sign-in
-appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+cards in dark mode, with one sage accent (`src/app/globals.css`). Text is set in Figtree. Sign-up
+asks for a unique username and a password; an email is optional and joins the account only once a
+code sent to it is entered. Google sign-in appears when `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set.
 
 Each habit has a rule: which days it is due (every day, chosen weekdays, a number of times a
 week, every few days, or chosen days of the month), an optional time of day, and whether late
@@ -52,11 +53,24 @@ pnpm dev                  # http://localhost:3000
 
 ## Sign-in
 
-Email and password work out of the box. "Continue with Google" appears once `GOOGLE_CLIENT_ID`
-and `GOOGLE_CLIENT_SECRET` are set; register `<BETTER_AUTH_URL>/api/auth/callback/google` as an
-authorized redirect URI in Google Cloud Console.
+Accounts are made with a username and a password. Usernames are unique regardless of case
+(`Shiv` and `shiv` clash) and are shown as typed. Sign-in takes the username or a verified email.
 
-There is no password reset or email verification yet: both need an email sender.
+Better Auth needs an email on every user, so an account without one holds a placeholder at
+`no-email.invalid` (`src/features/auth/placeholder-email.ts`) and the app treats it as "no email".
+An address typed at sign-up or in Settings is never stored until its 6-digit code is entered, so
+`user.email` only ever holds a verified address or the placeholder. That is also what makes it safe
+for "Continue with Google" to sign in to an existing account whose verified email matches.
+
+"Continue with Google" appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; register
+`<BETTER_AUTH_URL>/api/auth/callback/google` as an authorized redirect URI in Google Cloud Console.
+An account without a username, such as a new Google one, picks one at `/welcome` before it can
+use the app.
+
+Codes for verifying an email and resetting a password go out over SMTP (`SMTP_*` and `EMAIL_FROM`
+in `.env.example`). Without them, `pnpm dev` prints each code in the terminal. In production the
+send fails and is only logged: Better Auth reports success either way so that it never reveals
+which addresses have accounts. An account with no email cannot reset its password.
 
 ## Where things live
 

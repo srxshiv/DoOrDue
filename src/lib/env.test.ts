@@ -7,6 +7,8 @@ beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
   vi.stubEnv("GOOGLE_CLIENT_ID", "");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+  for (const name of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM"])
+    vi.stubEnv(name, "");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -30,5 +32,14 @@ describe("serverEnv", () => {
   it("requires both Google values or neither", () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "id");
     expect(() => serverEnv()).toThrow(/must be set together/);
+  });
+
+  it("requires every mail value or none", () => {
+    vi.stubEnv("SMTP_HOST", "smtp.gmail.com");
+    vi.stubEnv("SMTP_USER", "app@example.com");
+    expect(() => serverEnv()).toThrow(/SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM/);
+    vi.stubEnv("SMTP_PASSWORD", "app-password");
+    vi.stubEnv("EMAIL_FROM", "Do Or Due <app@example.com>");
+    expect(serverEnv().SMTP_HOST).toBe("smtp.gmail.com");
   });
 });

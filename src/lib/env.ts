@@ -19,10 +19,22 @@ const schema = z
     }),
     GOOGLE_CLIENT_ID: optional(z.string()),
     GOOGLE_CLIENT_SECRET: optional(z.string()),
+    SMTP_HOST: optional(z.string()),
+    SMTP_PORT: optional(z.coerce.number().int().positive()),
+    SMTP_USER: optional(z.string()),
+    SMTP_PASSWORD: optional(z.string()),
+    EMAIL_FROM: optional(z.string()),
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     message: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together",
-  });
+  })
+  .refine(
+    (env) => {
+      const set = [env.SMTP_HOST, env.SMTP_USER, env.SMTP_PASSWORD, env.EMAIL_FROM].filter(Boolean);
+      return set.length === 0 || set.length === 4;
+    },
+    { message: "SMTP_HOST, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM must be set together" },
+  );
 
 type ServerEnv = z.infer<typeof schema>;
 

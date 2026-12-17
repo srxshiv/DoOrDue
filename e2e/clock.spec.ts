@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures";
 import { signUp } from "./helpers";
 
 /** Moves the user's running clock back, as if it had been started `minutes` earlier. */
-async function rewindClock(email: string, minutes: number) {
+async function rewindClock(username: string, minutes: number) {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   try {
@@ -12,8 +12,8 @@ async function rewindClock(email: string, minutes: number) {
     // as if the session ran in UTC, which a local server in another zone does not.
     await client.query(
       `UPDATE habit_timer SET started_at = started_at - ($2 || ' minutes')::interval
-       WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
-      [email, String(minutes)],
+       WHERE user_id = (SELECT id FROM "user" WHERE username = lower($1))`,
+      [username, String(minutes)],
     );
   } finally {
     await client.end();
@@ -23,7 +23,7 @@ async function rewindClock(email: string, minutes: number) {
 test("time is clocked from the grid, typed into a cell and topped up past the target", async ({
   page,
 }) => {
-  const email = await signUp(page);
+  const username = await signUp(page);
   await page.goto("/app/habits/new");
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Study");
   await page.getByRole("button", { name: "Duration", exact: true }).click();
@@ -43,7 +43,7 @@ test("time is clocked from the grid, typed into a cell and topped up past the ta
   await page.getByRole("button", { name: "Start a clock on Study" }).click();
   await expect(clocks).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop the clock on Study" })).toHaveCount(2);
-  await rewindClock(email, 50);
+  await rewindClock(username, 50);
   await page.reload();
   await expect(clocks).toContainText("0:50:");
   await page

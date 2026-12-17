@@ -11,7 +11,6 @@ import { ModePicker } from "@/features/appearance/mode-picker";
 
 type SettingsFormProps = {
   name: string;
-  email: string;
   timezone: string;
   timeZones: readonly string[];
   weekStartsOn: 0 | 1;
@@ -27,13 +26,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function SettingsForm({
-  name,
-  email,
-  timezone,
-  timeZones,
-  weekStartsOn,
-}: SettingsFormProps) {
+export function SettingsForm({ name, timezone, timeZones, weekStartsOn }: SettingsFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
 
@@ -58,7 +51,7 @@ export function SettingsForm({
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Group title="Appearance">
         <ModePicker className="max-w-56" />
       </Group>
@@ -75,10 +68,6 @@ export function SettingsForm({
               aria-invalid={errors.name ? true : undefined}
             />
             {errors.name && <p className="text-destructive text-sm">{errors.name}</p>}
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" value={email} readOnly disabled />
           </div>
         </Group>
 

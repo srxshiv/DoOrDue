@@ -22,7 +22,9 @@ function getInitials(name: string): string {
   return letters.map((part) => part.charAt(0).toUpperCase()).join("") || "?";
 }
 
-export function UserMenu({ name, email }: { name: string; email: string }) {
+type UserMenuProps = { name: string; username: string | null; email: string | null };
+
+export function UserMenu({ name, username, email }: UserMenuProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -53,7 +55,12 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuLabel className="flex flex-col">
           <span className="text-foreground truncate font-medium">{name}</span>
-          <span className="text-muted-foreground truncate text-xs font-normal">{email}</span>
+          {username && (
+            <span className="text-muted-foreground truncate text-xs font-normal">@{username}</span>
+          )}
+          {email && (
+            <span className="text-muted-foreground truncate text-xs font-normal">{email}</span>
+          )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

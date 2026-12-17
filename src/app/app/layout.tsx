@@ -14,7 +14,7 @@ import { listRunningTimers } from "@/features/timers/data";
 
 async function Account() {
   const user = await requireUser();
-  return <UserMenu name={user.name} email={user.email} />;
+  return <UserMenu name={user.name} username={user.username} email={user.email} />;
 }
 
 async function Clocks() {
