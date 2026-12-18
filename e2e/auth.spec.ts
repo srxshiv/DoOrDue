@@ -8,6 +8,11 @@ test("signed-out visitors are sent to sign in and return to where they were goin
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fapp%2Fsettings$/);
 });
 
+test("the site's root opens sign in for visitors", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
 test("sign up with a username, adopt the device time zone, change settings, sign out and back in", async ({
   page,
 }) => {
@@ -27,6 +32,9 @@ test("sign up with a username, adopt the device time zone, change settings, sign
 
   await expect(page).toHaveURL(/\/app\/grid$/);
   await expect(page.getByText("Your grid is empty")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/app\/grid$/);
 
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByText(`@${username}`, { exact: true })).toBeVisible();
