@@ -1,10 +1,8 @@
 "use client";
 
-import { AtSign } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
-import { AuthHeading, HeadingIcon } from "@/features/auth/components/auth-chrome";
 import {
   FormAlert,
   SubmitButton,
@@ -75,22 +73,16 @@ export function ChooseUsernameForm({
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading
-        title="Pick your username"
-        icon={
-          <HeadingIcon>
-            <AtSign />
-          </HeadingIcon>
-        }
-      >
+    <div className="stagger-in flex flex-col gap-7">
+      <p className="text-muted-foreground -mt-2 text-center text-[1.0625rem] leading-relaxed text-pretty sm:text-[1.125rem]">
         {firstName ? `Welcome, ${firstName}. ` : "Welcome. "}
-        One last step: this is how you&rsquo;ll sign in, and no one else can have it.
-      </AuthHeading>
+        One last step: pick the username you&rsquo;ll sign in with. No one else can have it.
+      </p>
 
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <UsernameField
           id="username"
+          index={1}
           label="Username"
           autoFocus
           value={username}
@@ -119,7 +111,7 @@ export function ChooseUsernameForm({
           type="button"
           onClick={signOut}
           disabled={signingOut}
-          className="text-foreground font-medium underline-offset-4 hover:underline"
+          className="text-foreground decoration-lime font-medium underline underline-offset-4 hover:decoration-2"
         >
           Sign out
         </button>

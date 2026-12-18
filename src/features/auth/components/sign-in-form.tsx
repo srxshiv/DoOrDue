@@ -1,15 +1,9 @@
 "use client";
 
-import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import {
-  AuthHeading,
-  AuthTabs,
-  GoogleButton,
-  OrDivider,
-} from "@/features/auth/components/auth-chrome";
+import { FormActions, GoogleButton } from "@/features/auth/components/auth-chrome";
 import {
   AuthField,
   FormAlert,
@@ -77,62 +71,60 @@ export function SignInForm({ nextPath, googleEnabled, oauthError }: SignInFormPr
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthTabs current="sign-in" nextPath={nextPath} />
-      <AuthHeading title="Welcome back">
-        Your grid is waiting. Sign in and tick off today.
-      </AuthHeading>
+    <form noValidate onSubmit={submit} className="stagger-in grid gap-5 lg:grid-cols-2 lg:gap-x-6">
+      <AuthField
+        id="identifier"
+        index={1}
+        label="Username or email"
+        autoComplete="username"
+        autoFocus
+        value={values.identifier}
+        error={shown("identifier")}
+        onChange={(value) => change("identifier", value)}
+        onBlur={() => setTouched((current) => ({ ...current, identifier: true }))}
+      />
+      <PasswordField
+        id="password"
+        index={2}
+        label="Password"
+        autoComplete="current-password"
+        value={values.password}
+        error={shown("password")}
+        onChange={(value) => change("password", value)}
+        onBlur={() => setTouched((current) => ({ ...current, password: true }))}
+        labelAside={
+          <Link
+            href={FORGOT_PASSWORD_PATH}
+            className="text-muted-foreground hover:text-foreground decoration-lime text-sm font-medium underline-offset-4 hover:underline hover:decoration-2"
+          >
+            Forgot password?
+          </Link>
+        }
+      />
 
-      <div className="flex flex-col gap-6">
-        {googleEnabled && (
-          <>
+      {formError && (
+        <div className="lg:col-span-2">
+          <FormAlert>{formError}</FormAlert>
+        </div>
+      )}
+
+      <FormActions
+        submit={
+          <SubmitButton pending={pending} pendingLabel="Signing in…" className="mt-0">
+            Sign in
+          </SubmitButton>
+        }
+        google={
+          googleEnabled && (
             <GoogleButton
               nextPath={nextPath}
               label="Continue with Google"
               disabled={pending}
               onError={setFormError}
             />
-            <OrDivider>or with your username</OrDivider>
-          </>
-        )}
-
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-          <AuthField
-            id="identifier"
-            label="Username or email"
-            icon={UserRound}
-            autoComplete="username"
-            autoFocus
-            value={values.identifier}
-            error={shown("identifier")}
-            onChange={(value) => change("identifier", value)}
-            onBlur={() => setTouched((current) => ({ ...current, identifier: true }))}
-          />
-          <PasswordField
-            id="password"
-            label="Password"
-            autoComplete="current-password"
-            value={values.password}
-            error={shown("password")}
-            onChange={(value) => change("password", value)}
-            onBlur={() => setTouched((current) => ({ ...current, password: true }))}
-            labelAside={
-              <Link
-                href={FORGOT_PASSWORD_PATH}
-                className="text-muted-foreground hover:text-foreground text-sm font-medium underline-offset-4 hover:underline"
-              >
-                Forgot password?
-              </Link>
-            }
-          />
-
-          {formError && <FormAlert>{formError}</FormAlert>}
-
-          <SubmitButton pending={pending} pendingLabel="Signing in…">
-            Sign in
-          </SubmitButton>
-        </form>
-      </div>
-    </div>
+          )
+        }
+      />
+    </form>
   );
 }

@@ -1,16 +1,9 @@
 "use client";
 
-import { Mail, MailCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import {
-  AuthHeading,
-  AuthTabs,
-  GoogleButton,
-  HeadingIcon,
-  OrDivider,
-} from "@/features/auth/components/auth-chrome";
+import { FormActions, GoogleButton, StepHeading } from "@/features/auth/components/auth-chrome";
 import { EmailCodeForm } from "@/features/auth/components/email-code-form";
 import {
   AuthField,
@@ -102,19 +95,12 @@ export function SignUpForm({
   if (verifying) {
     const { email, sent } = verifying;
     return (
-      <div className="flex flex-col gap-8">
-        <AuthHeading
-          title="Check your inbox"
-          icon={
-            <HeadingIcon>
-              <MailCheck />
-            </HeadingIcon>
-          }
-        >
-          Your account is ready. Enter the 6-digit code we sent to{" "}
+      <div data-auth-step className="stagger-in flex flex-col gap-7">
+        <StepHeading eyebrow="Account created · one more thing" title="Check your inbox">
+          Enter the 6-digit code we sent to{" "}
           <span className="text-foreground font-medium wrap-break-word">{email}</span> so you can
           always get back in.
-        </AuthHeading>
+        </StepHeading>
         <EmailCodeForm
           email={email}
           sent={sent}
@@ -132,7 +118,7 @@ export function SignUpForm({
             <button
               type="button"
               onClick={enterApp}
-              className="text-muted-foreground hover:text-foreground font-medium underline-offset-4 hover:underline"
+              className="text-muted-foreground hover:text-foreground decoration-lime font-medium underline-offset-4 hover:underline hover:decoration-2"
             >
               Skip for now
             </button>
@@ -145,77 +131,83 @@ export function SignUpForm({
     );
   }
 
-  return (
-    <div className="flex flex-col gap-8">
-      <AuthTabs current="sign-up" nextPath={nextPath} />
-      <AuthHeading title="Start your streak">
-        A username and a password is all it takes. Your first habit is a minute away.
-      </AuthHeading>
+  const confirmed =
+    values.confirmPassword !== "" &&
+    values.confirmPassword === values.password &&
+    errors.password === undefined;
 
-      <div className="flex flex-col gap-6">
-        {googleEnabled && (
-          <>
+  return (
+    <form noValidate onSubmit={submit} className="stagger-in grid gap-5 lg:grid-cols-2 lg:gap-x-6">
+      <UsernameField
+        id="username"
+        index={1}
+        label="Username"
+        autoFocus
+        value={values.username}
+        availability={availability}
+        error={shown("username")}
+        onChange={(value) => change("username", value)}
+        onBlur={leave("username")}
+      />
+      <AuthField
+        id="email"
+        index={2}
+        label="Email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={values.email}
+        error={shown("email")}
+        onChange={(value) => change("email", value)}
+        onBlur={leave("email")}
+        labelAside={<OptionalTag reason={RECOVERY_REASON} />}
+      />
+      <PasswordField
+        id="password"
+        index={3}
+        label="Password"
+        autoComplete="new-password"
+        value={values.password}
+        error={shown("password")}
+        onChange={(value) => change("password", value)}
+        onBlur={leave("password")}
+        labelAside={<PasswordStrength password={values.password} />}
+      />
+      <PasswordField
+        id="confirmPassword"
+        index={4}
+        label="Confirm password"
+        autoComplete="new-password"
+        value={values.confirmPassword}
+        matched={confirmed}
+        error={shown("confirmPassword")}
+        onChange={(value) => change("confirmPassword", value)}
+        onBlur={leave("confirmPassword")}
+      />
+
+      {formError && (
+        <div className="lg:col-span-2">
+          <FormAlert>{formError}</FormAlert>
+        </div>
+      )}
+
+      <FormActions
+        submit={
+          <SubmitButton pending={pending} pendingLabel="Creating account…" className="mt-0">
+            Create account
+          </SubmitButton>
+        }
+        google={
+          googleEnabled && (
             <GoogleButton
               nextPath={nextPath}
               label="Sign up with Google"
               disabled={pending}
               onError={setFormError}
             />
-            <OrDivider>or pick a username</OrDivider>
-          </>
-        )}
-
-        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-          <UsernameField
-            id="username"
-            label="Username"
-            autoFocus
-            value={values.username}
-            availability={availability}
-            error={shown("username")}
-            onChange={(value) => change("username", value)}
-            onBlur={leave("username")}
-          />
-          <AuthField
-            id="email"
-            label="Email"
-            type="email"
-            inputMode="email"
-            icon={Mail}
-            autoComplete="email"
-            value={values.email}
-            error={shown("email")}
-            onChange={(value) => change("email", value)}
-            onBlur={leave("email")}
-            labelAside={<OptionalTag reason={RECOVERY_REASON} />}
-          />
-          <PasswordField
-            id="password"
-            label="Password"
-            autoComplete="new-password"
-            value={values.password}
-            error={shown("password")}
-            onChange={(value) => change("password", value)}
-            onBlur={leave("password")}
-          />
-          <PasswordStrength password={values.password} />
-          <PasswordField
-            id="confirmPassword"
-            label="Confirm password"
-            autoComplete="new-password"
-            value={values.confirmPassword}
-            error={shown("confirmPassword")}
-            onChange={(value) => change("confirmPassword", value)}
-            onBlur={leave("confirmPassword")}
-          />
-
-          {formError && <FormAlert>{formError}</FormAlert>}
-
-          <SubmitButton pending={pending} pendingLabel="Creating account…">
-            Create account
-          </SubmitButton>
-        </form>
-      </div>
-    </div>
+          )
+        }
+      />
+    </form>
   );
 }

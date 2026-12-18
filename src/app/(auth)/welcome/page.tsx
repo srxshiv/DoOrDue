@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { readNextPath } from "@/features/auth/components/auth-page";
 import { AuthSkeleton } from "@/features/auth/components/auth-skeleton";
+import { AuthStage } from "@/features/auth/components/auth-stage";
 import { ChooseUsernameForm } from "@/features/auth/components/choose-username-form";
 import { suggestUsername } from "@/features/auth/schema";
 import { requireSession } from "@/features/auth/session";
@@ -11,9 +12,11 @@ export const metadata: Metadata = { title: "Pick your username" };
 
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
   return (
-    <Suspense fallback={<AuthSkeleton fields={1} />}>
-      <Welcome searchParams={searchParams} />
-    </Suspense>
+    <AuthStage title={["Claim", "your", { marked: "name." }]}>
+      <Suspense fallback={<AuthSkeleton fields={1} />}>
+        <Welcome searchParams={searchParams} />
+      </Suspense>
+    </AuthStage>
   );
 }
 

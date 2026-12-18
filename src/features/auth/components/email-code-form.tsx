@@ -96,7 +96,7 @@ export function EmailCodeForm({
       <SubmitButton pending={pending} pendingLabel="Verifying…">
         {submitLabel}
       </SubmitButton>
-      <p aria-live="polite" className="text-primary -mt-1 text-sm font-medium empty:hidden">
+      <p aria-live="polite" className="text-foreground -mt-1 text-sm font-medium empty:hidden">
         {notice?.tone === "info" ? notice.text : ""}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">

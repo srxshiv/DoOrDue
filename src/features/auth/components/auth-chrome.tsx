@@ -1,34 +1,69 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { authClient } from "@/features/auth/auth-client";
 import { settle } from "@/features/auth/messages";
-import { SIGN_IN_PATH, SIGN_UP_PATH, WELCOME_PATH, withNextPath } from "@/features/auth/paths";
+import {
+  resolveNextPath,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+  WELCOME_PATH,
+  withNextPath,
+} from "@/features/auth/paths";
+import { cn } from "@/lib/utils";
 
-/** Sign in and sign up as two halves of one switch. */
-export function AuthTabs({
-  current,
-  nextPath,
-}: {
-  current: "sign-in" | "sign-up";
-  nextPath: string;
-}) {
+const subscribeToNothing = () => () => {};
+
+/**
+ * Where to go after signing in, read from the address bar. The switch sits in the prerendered part
+ * of the page, so it reads the query itself instead of waiting for the server.
+ */
+function useNextPathFromLocation(): string {
+  const search = useSyncExternalStore(
+    subscribeToNothing,
+    () => window.location.search,
+    () => "",
+  );
+  return resolveNextPath(new URLSearchParams(search).get("next"));
+}
+
+/**
+ * Sign in and sign up as the two ends of one switch. Each page has its own copy, so the ink block
+ * slides in from the side just left behind.
+ */
+export function ModeSwitch({ current }: { current: "sign-in" | "sign-up" }) {
+  const nextPath = useNextPathFromLocation();
   const tabs = [
     { key: "sign-in", label: "Sign in", href: withNextPath(SIGN_IN_PATH, nextPath) },
-    { key: "sign-up", label: "Create account", href: withNextPath(SIGN_UP_PATH, nextPath) },
+    { key: "sign-up", label: "Sign up", href: withNextPath(SIGN_UP_PATH, nextPath) },
   ] as const;
   return (
-    <nav aria-label="Account" className="bg-muted grid grid-cols-2 gap-1 rounded-2xl p-1">
+    <nav
+      aria-label="Sign in or create an account"
+      className="border-ink relative grid grid-cols-2 rounded-[0.95rem] border-[1.5px] p-1"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "bg-ink absolute inset-y-1 w-[calc(50%-0.25rem)] rounded-[0.65rem]",
+          current === "sign-in"
+            ? "animate-knob-from-right left-1"
+            : "animate-knob-from-left left-1/2",
+        )}
+      />
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           replace
           aria-current={tab.key === current ? "page" : undefined}
-          className="text-muted-foreground hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:ring-border focus-visible:ring-ring/50 flex h-11 items-center justify-center rounded-xl text-[0.9375rem] font-medium transition-colors outline-none focus-visible:ring-3 aria-[current=page]:shadow-sm aria-[current=page]:ring-1 dark:aria-[current=page]:bg-white/10"
+          className="group/tab text-muted-foreground hover:text-foreground aria-[current=page]:text-paper aria-[current=page]:animate-knob-label focus-visible:ring-ring/50 relative flex h-11 items-center justify-center gap-2.5 rounded-[0.65rem] text-[1.0625rem] font-semibold tracking-[-0.01em] transition-colors outline-none focus-visible:ring-3"
         >
+          <span
+            aria-hidden
+            className="bg-lime size-2 scale-0 rounded-[2px] transition-transform delay-300 duration-300 group-aria-[current=page]/tab:scale-100"
+          />
           {tab.label}
         </Link>
       ))}
@@ -36,21 +71,44 @@ export function AuthTabs({
   );
 }
 
-export function AuthHeading({
+/**
+ * The form's way out: its own button, then Google. Stacked with an "or" between them on narrow
+ * screens; side by side on wide ones, where the form runs in two columns.
+ */
+export function FormActions({ submit, google }: { submit: ReactNode; google?: ReactNode }) {
+  return (
+    <div className="mt-1 flex flex-col gap-5 lg:col-span-2 lg:flex-row lg:items-center lg:gap-4">
+      <div className="lg:flex-[1.3]">{submit}</div>
+      {google && (
+        <>
+          <OrDivider className="lg:shrink-0 lg:[&>span]:hidden">or</OrDivider>
+          <div className="lg:flex-1">{google}</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A step inside a page, such as entering the code that was emailed. */
+export function StepHeading({
+  eyebrow,
   title,
   children,
-  icon,
 }: {
+  eyebrow?: string;
   title: string;
   children?: ReactNode;
-  icon?: ReactNode;
 }) {
   return (
-    <div className="motion-safe:animate-rise flex flex-col gap-3">
-      {icon}
-      <h1 className="text-[2.25rem] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[2.75rem]">
+    <div className="flex flex-col gap-2.5">
+      {eyebrow && (
+        <span className="text-muted-foreground font-mono text-[0.6875rem] tracking-[0.16em] uppercase">
+          {eyebrow}
+        </span>
+      )}
+      <h2 className="font-display text-[1.875rem] leading-[1.02] font-extrabold tracking-[-0.035em] [font-stretch:88%]">
         {title}
-      </h1>
+      </h2>
       {children && (
         <p className="text-muted-foreground text-[1.0625rem] leading-relaxed">{children}</p>
       )}
@@ -58,20 +116,17 @@ export function AuthHeading({
   );
 }
 
-export function HeadingIcon({ children }: { children: ReactNode }) {
+export function OrDivider({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className="bg-primary/12 text-primary mb-1 flex size-14 items-center justify-center rounded-2xl [&_svg]:size-6">
+    <div
+      className={cn(
+        "text-muted-foreground flex items-center gap-4 font-mono text-[0.6875rem] tracking-[0.16em] uppercase",
+        className,
+      )}
+    >
+      <span className="bg-rule h-px flex-1" />
       {children}
-    </span>
-  );
-}
-
-export function OrDivider({ children }: { children: ReactNode }) {
-  return (
-    <div className="text-muted-foreground flex items-center gap-4 text-sm">
-      <span className="bg-border h-px flex-1" />
-      {children}
-      <span className="bg-border h-px flex-1" />
+      <span className="bg-rule h-px flex-1" />
     </div>
   );
 }
@@ -108,17 +163,15 @@ export function GoogleButton({
   }
 
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="lg"
       disabled={disabled || pending}
       onClick={start}
-      className="bg-card dark:bg-card hover:bg-accent h-[3.25rem] w-full gap-3 rounded-2xl text-base font-medium"
+      className="border-input enabled:hover:border-ink focus-visible:ring-ring/50 flex h-(--field-h) w-full items-center justify-center gap-3 rounded-(--field-radius) border-(length:--field-border) bg-(--field-bg) px-5 text-[1.0625rem] font-medium transition-[border-color,box-shadow,translate] duration-200 outline-none focus-visible:ring-3 enabled:hover:-translate-x-0.5 enabled:hover:-translate-y-0.5 enabled:hover:shadow-[4px_4px_0_0_var(--p-ink)] enabled:active:translate-0 enabled:active:shadow-none disabled:opacity-60"
     >
       <GoogleMark />
       {pending ? "Opening Google…" : label}
-    </Button>
+    </button>
   );
 }
 

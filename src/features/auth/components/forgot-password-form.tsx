@@ -1,11 +1,10 @@
 "use client";
 
-import { KeyRound, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { AuthHeading, HeadingIcon } from "@/features/auth/components/auth-chrome";
+import { StepHeading } from "@/features/auth/components/auth-chrome";
 import {
   AuthField,
   CodeInput,
@@ -29,7 +28,7 @@ function BackToSignIn() {
       Remembered it?{" "}
       <Link
         href={SIGN_IN_PATH}
-        className="text-foreground font-medium underline-offset-4 hover:underline"
+        className="text-foreground decoration-lime font-medium underline underline-offset-4 hover:decoration-2"
       >
         Back to sign in
       </Link>
@@ -72,24 +71,17 @@ function EmailStep({ onSent }: { onSent: (email: string) => void }) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading
-        title="Forgot your password?"
-        icon={
-          <HeadingIcon>
-            <KeyRound />
-          </HeadingIcon>
-        }
-      >
-        Enter the email on your account and we&rsquo;ll send you a code to choose a new one.
-      </AuthHeading>
+    <div className="stagger-in flex flex-col gap-7">
+      <p className="text-muted-foreground -mt-2 text-center text-[1.0625rem] leading-relaxed text-pretty sm:text-[1.125rem]">
+        Enter the email on your account and we&rsquo;ll send a code to choose a new one.
+      </p>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <AuthField
           id="email"
+          index={1}
           label="Email"
           type="email"
           inputMode="email"
-          icon={Mail}
           autoComplete="email"
           autoFocus
           value={value}
@@ -104,7 +96,7 @@ function EmailStep({ onSent }: { onSent: (email: string) => void }) {
           Send code
         </SubmitButton>
       </form>
-      <p className="text-muted-foreground -mt-3 text-sm">
+      <p className="text-muted-foreground border-rule -mt-1 border-l-2 pl-4 text-sm">
         No email on your account? Without one it can&rsquo;t be recovered, so add one in Settings
         once you&rsquo;re back in.
       </p>
@@ -171,21 +163,15 @@ function ResetStep({ email, onChangeEmail }: { email: string; onChangeEmail: () 
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading
-        title="Choose a new password"
-        icon={
-          <HeadingIcon>
-            <KeyRound />
-          </HeadingIcon>
-        }
-      >
+    <div className="stagger-in flex flex-col gap-7">
+      <StepHeading eyebrow="Step 2 of 2" title="Choose a new password">
         If <span className="text-foreground font-medium wrap-break-word">{email}</span> is on an
         account, a 6-digit code is on its way to it.
-      </AuthHeading>
+      </StepHeading>
       <form noValidate onSubmit={submit} className="flex flex-col gap-5">
         <CodeInput
           id="code"
+          index={1}
           value={values.code}
           onChange={(value) => change("code", value)}
           error={shown("code")}
@@ -193,15 +179,22 @@ function ResetStep({ email, onChangeEmail }: { email: string; onChangeEmail: () 
         />
         <PasswordField
           id="password"
+          index={2}
           label="New password"
           autoComplete="new-password"
           value={values.password}
           error={shown("password")}
           onChange={(value) => change("password", value)}
+          labelAside={<PasswordStrength password={values.password} />}
         />
-        <PasswordStrength password={values.password} />
         <PasswordField
           id="confirmPassword"
+          index={3}
+          matched={
+            values.confirmPassword !== "" &&
+            values.confirmPassword === values.password &&
+            errors.password === undefined
+          }
           label="Confirm new password"
           autoComplete="new-password"
           value={values.confirmPassword}
@@ -213,7 +206,7 @@ function ResetStep({ email, onChangeEmail }: { email: string; onChangeEmail: () 
           Change password
         </SubmitButton>
         {notice && (
-          <p aria-live="polite" className="text-primary -mt-1 text-sm font-medium">
+          <p aria-live="polite" className="text-foreground -mt-1 text-sm font-medium">
             {notice}
           </p>
         )}

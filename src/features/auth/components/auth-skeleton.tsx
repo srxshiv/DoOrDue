@@ -1,20 +1,14 @@
-import { Skeleton } from "@/components/ui/skeleton";
-
-/** Holds the form's place while the session is checked, at roughly the form's size. */
+/** Holds the form's place while the session is checked: empty outlines where the fields will be. */
 export function AuthSkeleton({ fields = 2 }: { fields?: number }) {
   return (
-    <div role="status" aria-label="Loading" className="flex flex-col gap-8">
-      <Skeleton className="h-[3.25rem] w-full rounded-2xl" />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-11 w-3/4 rounded-xl" />
-        <Skeleton className="h-5 w-full rounded-lg" />
-      </div>
-      <div className="flex flex-col gap-5">
-        {Array.from({ length: fields }, (_, index) => (
-          <Skeleton key={index} className="h-[5.25rem] w-full rounded-2xl" />
-        ))}
-        <Skeleton className="h-[3.25rem] w-full rounded-2xl" />
-      </div>
+    <div role="status" aria-label="Loading" className="flex flex-col gap-5">
+      {Array.from({ length: fields }, (_, index) => (
+        <div key={index} className="flex flex-col gap-2">
+          <span className="bg-ink/8 h-3.5 w-28 animate-pulse rounded-[0.3rem]" />
+          <span className="border-ink/12 h-(--field-h) rounded-(--field-radius) border-[1.5px] border-dashed" />
+        </div>
+      ))}
+      <span className="bg-ink/10 mt-1 h-(--field-h) animate-pulse rounded-(--field-radius)" />
     </div>
   );
 }
