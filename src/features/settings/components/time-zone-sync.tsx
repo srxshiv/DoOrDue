@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { setTimeZone } from "@/features/settings/actions";
-import { canonicalizeTimeZone, isValidTimeZone } from "@/lib/time-zone";
+import { isSameTimeZone } from "@/lib/time-zone";
 
 const DISMISSED_KEY = "time-zone-banner-dismissed";
 
@@ -30,19 +30,17 @@ export function TimeZoneSync({ profileZone }: { profileZone: string | null }) {
   const [dismissedNow, setDismissedNow] = useState<string | null>(null);
   const dismissedFor = dismissedNow ?? storedDismissal;
   const [pending, startTransition] = useTransition();
+  const zonesAgree = useMemo(
+    () => deviceZone !== null && profileZone !== null && isSameTimeZone(profileZone, deviceZone),
+    [profileZone, deviceZone],
+  );
 
   useEffect(() => {
     if (profileZone !== null || !deviceZone) return;
     void setTimeZone(deviceZone);
   }, [profileZone, deviceZone]);
 
-  if (!deviceZone || !profileZone || dismissedFor === deviceZone) return null;
-  if (
-    isValidTimeZone(profileZone) &&
-    canonicalizeTimeZone(profileZone) === canonicalizeTimeZone(deviceZone)
-  ) {
-    return null;
-  }
+  if (!deviceZone || !profileZone || zonesAgree || dismissedFor === deviceZone) return null;
 
   function dismiss(zone: string) {
     window.sessionStorage.setItem(DISMISSED_KEY, zone);

@@ -1,30 +1,16 @@
 import { Check } from "lucide-react";
-import { Bricolage_Grotesque, Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PosterBackdrop, Tape } from "@/features/auth/components/poster-art";
 import { PosterStage, TodayStamp } from "@/features/auth/components/poster-stage";
+import { posterFonts } from "@/lib/poster-fonts";
 import { cn } from "@/lib/utils";
-
-// A grotesque with a width axis for the poster type, and a serif italic to set one word apart.
-const display = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  axes: ["opsz", "wdth"],
-});
-const serif = Instrument_Serif({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-});
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <PosterStage
       className={cn(
-        display.variable,
-        serif.variable,
+        posterFonts,
         "poster relative isolate flex min-h-svh flex-1 flex-col overflow-x-clip",
       )}
     >

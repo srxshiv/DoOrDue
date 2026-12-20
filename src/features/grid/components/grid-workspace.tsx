@@ -9,6 +9,7 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -18,7 +19,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { AmountEditor } from "@/features/checkins/components/amount-editor";
 import { describeDenial } from "@/features/checkins/messages";
 import type { CheckInEntry } from "@/features/checkins/schema";
-import { STATUS_LABELS } from "@/features/grid/cell-style";
+import { formatCellValue, STATUS_LABELS } from "@/features/grid/cell-style";
 import { GridCell } from "@/features/grid/components/grid-cell";
 import { GridOverview, type GoalCounts } from "@/features/grid/components/grid-overview";
 import { formatLongDate, getDayHeading, type GridView } from "@/features/grid/grid-range";
@@ -39,11 +40,9 @@ import {
 } from "@/features/habits/rules/local-date";
 import type { CheckInRecord, HabitDefinition } from "@/features/habits/rules/types";
 import { createSegmentFinder } from "@/features/habits/rules/weeks";
-import { canWriteCheckIn } from "@/features/habits/rules/write-policy";
 import { getMaxCheckInValue } from "@/features/habits/schema";
-import { ClockButton } from "@/features/timers/components/clock-button";
-import { formatDurationInput, getBareUnit } from "@/lib/duration";
-import { formatDuration } from "@/lib/format";
+import { formatCompactDuration, getBareUnit } from "@/lib/duration";
+import { formatDuration, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type GridHabit = {
@@ -55,10 +54,10 @@ export type GridHabit = {
   summary: string;
   /** "glasses", or empty. */
   unit: string;
+  /** What today asks for: a count, or minutes. */
+  target: number;
   incrementStep: number;
   definition: HabitDefinition;
-  /** When the habit's clock started, as an ISO instant, or null when it is not running. */
-  timerStartedAt: string | null;
 };
 
 type GridWorkspaceProps = {
@@ -83,13 +82,17 @@ type GridWorkspaceProps = {
 
 type Position = { row: number; column: number };
 type Change = "advance" | "retreat" | "clear";
-/** A cell whose exact amount is being typed. */
-type Editing = Position & { text: string; selectText: boolean };
+/** A cell whose exact amount is being typed, and the digit typed to open it, if one was. */
+type Editing = Position & { typed?: string };
 
 const NO_RECORDS: ReadonlyMap<LocalDate, CheckInRecord> = new Map();
 const REFRESH_AFTER_HIDDEN_MS = 30_000;
 /** How long after the last save before the numbers around the grid are fetched afresh. */
 const REFRESH_AFTER_SAVE_MS = 600;
+/** How long a finger rests on a cell to open its editor, as the pencil does for a mouse. */
+const LONG_PRESS_MS = 450;
+/** How far a finger may drift before the press counts as a scroll instead. */
+const PRESS_SLOP_PX = 10;
 
 function readPosition(target: EventTarget): Position | null {
   if (!(target instanceof Element)) return null;
@@ -113,7 +116,26 @@ function describeCell(habit: GridHabit, cell: CellState): string {
 
 /** A key that starts typing an amount into a cell, as in a spreadsheet. */
 function isAmountKey(key: string): boolean {
-  return /^[0-9.:]$/.test(key);
+  return /^[0-9]$/.test(key);
+}
+
+type AmountsLine = { full: string; short: string; spoken: string };
+
+/** What a day asks for and what one click adds: "Target 30m · +5m a click". Null for yes/no. */
+function describeAmounts(habit: GridHabit): AmountsLine | null {
+  const { measurement } = habit.definition;
+  if (measurement === "BOOLEAN") return null;
+  const time = measurement === "DURATION";
+  const compact = time ? formatCompactDuration : formatCellValue;
+  const words = time ? formatDuration : formatNumber;
+  const unit = habit.unit ? ` ${habit.unit}` : "";
+  const target = compact(habit.target);
+  const step = `+${compact(habit.incrementStep)}`;
+  return {
+    full: `Target ${target}${unit} · ${step} a click`,
+    short: `${target} · ${step}`,
+    spoken: `Target ${words(habit.target)}${unit}, each click adds ${words(habit.incrementStep)}`,
+  };
 }
 
 function TallyMark({ tally, className }: { tally: Tally; className?: string }) {
@@ -154,9 +176,8 @@ export function GridWorkspace(props: GridWorkspaceProps) {
   const router = useRouter();
   const gridRef = useRef<HTMLDivElement>(null);
   const now = useTickingNow(initialNow, timeZone);
-  const { saved, pending, saving, setValue, noteRefresh, applySaved } = useCheckInStore(
-    entries,
-    () => router.refresh(),
+  const { saved, pending, saving, setValue, noteRefresh } = useCheckInStore(entries, () =>
+    router.refresh(),
   );
 
   const { from, to } = range;
@@ -251,10 +272,8 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       gridRef.current?.querySelector<HTMLElement>(
         `[data-row="${position.row}"][data-column="${position.column}"]`,
       ) ?? null;
-    const time = habit.definition.measurement === "DURATION";
-    const current = time ? formatDurationInput(cell.value) : String(cell.value);
     setFocus(position);
-    setEditing({ ...position, text: typed ?? current, selectText: typed === undefined });
+    setEditing({ ...position, typed });
     return true;
   }
 
@@ -275,15 +294,57 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       ?.focus();
   }
 
-  function onClick(event: MouseEvent<HTMLDivElement>) {
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  // The click a browser sends when a long press ends must not also add a step.
+  const swallowClick = useRef(false);
+
+  function cancelPress() {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    swallowClick.current = false;
+    cancelPress();
+    if (event.pointerType === "mouse") return;
     const position = readPosition(event.target);
     if (!position) return;
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      timer: window.setTimeout(() => {
+        press.current = null;
+        swallowClick.current = openEditor(position);
+      }, LONG_PRESS_MS),
+    };
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const start = press.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > PRESS_SLOP_PX) {
+      cancelPress();
+    }
+  }
+
+  function onClick(event: MouseEvent<HTMLDivElement>) {
+    if (swallowClick.current) {
+      swallowClick.current = false;
+      return;
+    }
+    const position = readPosition(event.target);
+    if (!position) return;
+    if (event.target instanceof Element && event.target.closest("[data-edit]")) {
+      openEditor(position);
+      return;
+    }
     setFocus(position);
     changeCell(position, event.shiftKey ? "retreat" : "advance");
   }
 
   function onContextMenu(event: MouseEvent<HTMLDivElement>) {
     const position = readPosition(event.target);
+    // Some phones turn a long press into this too; the editor should only open once.
+    cancelPress();
     // A yes/no cell has no amount, so it keeps the browser's own menu.
     if (position && openEditor(position)) event.preventDefault();
   }
@@ -370,10 +431,14 @@ export function GridWorkspace(props: GridWorkspaceProps) {
           aria-rowcount={habits.length + 2}
           aria-colcount={days.length + 2}
           aria-busy={saving}
-          className="w-max min-w-full text-sm"
+          className="w-max min-w-full text-sm [-webkit-touch-callout:none]"
           onClick={onClick}
           onContextMenu={onContextMenu}
           onKeyDown={onKeyDown}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={cancelPress}
+          onPointerCancel={cancelPress}
         >
           <div
             role="row"
@@ -446,25 +511,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   {habit.icon ?? <span className="size-2.5 rounded-full bg-(--habit)" />}
                 </span>
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-(--habit) sm:hidden" />
-                <Link
-                  href={`/app/habits/${habit.id}`}
-                  title={habit.summary}
-                  className="min-w-0 truncate text-[0.9375rem] leading-tight font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-                >
-                  {habit.name}
-                </Link>
-                {habit.definition.measurement === "DURATION" && (
-                  <ClockButton
-                    habitId={habit.id}
-                    name={habit.name}
-                    startedAt={habit.timerStartedAt}
-                    canStart={canWriteCheckIn(habit.definition, now.date, now).allowed}
-                    onStopped={applySaved}
-                    // A phone's name column is too narrow to share. There the header shows a
-                    // running clock, and the habit's page starts one.
-                    className="ml-auto max-sm:hidden"
-                  />
-                )}
+                <HabitName habit={habit} />
               </div>
               {rows[row]?.cells.map((cell, column) => (
                 <GridCell
@@ -479,6 +526,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
                   isToday={cell.isToday}
                   startsWeek={column > 0 && getWeekday(cell.date) === weekStartsOn}
                   writable={cell.write.allowed}
+                  editable={cell.write.allowed && habit.definition.measurement !== "BOOLEAN"}
                   focused={focus.row === row && focus.column === column}
                   label={describeCell(habit, cell)}
                 />
@@ -545,6 +593,36 @@ export function GridWorkspace(props: GridWorkspaceProps) {
   );
 }
 
+/** The habit's name, with what a day asks for and what a click adds under it. */
+function HabitName({ habit }: { habit: GridHabit }) {
+  const amounts = describeAmounts(habit);
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <Link
+        href={`/app/habits/${habit.id}`}
+        title={habit.summary}
+        className="max-w-full self-start truncate text-[0.9375rem] leading-tight font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+      >
+        {habit.name}
+      </Link>
+      {amounts && (
+        <span
+          title={amounts.spoken}
+          className="text-muted-foreground truncate text-xs leading-tight tabular-nums"
+        >
+          <span aria-hidden className="sm:hidden">
+            {amounts.short}
+          </span>
+          <span aria-hidden className="max-sm:hidden">
+            {amounts.full}
+          </span>
+          <span className="sr-only">{amounts.spoken}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 type CellEditorProps = {
   editing: Editing | null;
   habit: GridHabit | undefined;
@@ -571,8 +649,8 @@ function CellEditor({ editing, habit, cell, anchor, onSave, onClose }: CellEdito
             key={`${editing.row}:${editing.column}`}
             kind={time ? "time" : "count"}
             bareUnit={getBareUnit(cell.target)}
-            initialText={editing.text}
-            selectInitial={editing.selectText}
+            initialValue={cell.value}
+            typed={editing.typed}
             label={`${habit.name}, ${formatLongDate(cell.date)}`}
             unit={habit.unit}
             submitLabel="Save"

@@ -63,7 +63,7 @@ export function GridLegend() {
           <Shortcut keys={["Click", "Space"]}>Tick, or add one step</Shortcut>
           <Shortcut keys={["Shift+Click", "−"]}>Take a step away</Shortcut>
           <Shortcut keys={["⌫"]}>Clear</Shortcut>
-          <Shortcut keys={["0–9", "Right-click"]}>Type an exact amount</Shortcut>
+          <Shortcut keys={["✎", "0–9", "Right-click"]}>Type an exact amount</Shortcut>
           <Shortcut keys={["← → ↑ ↓"]}>Move</Shortcut>
           <Shortcut keys={["PgUp", "PgDn"]}>Previous or next week</Shortcut>
         </PopoverContent>

@@ -66,24 +66,6 @@ export function formatCompactDuration(minutes: number): string {
   return `${hours}h${String(rest).padStart(2, "0")}`;
 }
 
-/** A running clock: "0:42:07", "12:03:59". */
-export function formatClock(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = seconds % 60;
-  return `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
-}
-
-/** A running clock where there is little room: "45s", "42m", "1h 05m". */
-export function formatShortClock(totalSeconds: number): string {
-  const seconds = Math.max(0, Math.floor(totalSeconds));
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
-}
-
 /** How to read a number typed on its own for a habit: hours if its target is an hour or more. */
 export function getBareUnit(target: number): BareUnit {
   return target >= 60 ? "hours" : "minutes";

@@ -42,7 +42,7 @@ type Option<T extends string> = { value: T; label: string };
 const MEASUREMENT_OPTIONS: (Option<Measurement> & { icon: LucideIcon; hint: string })[] = [
   { value: "BOOLEAN", label: "Yes / no", icon: SquareCheck, hint: "Done or not" },
   { value: "COUNT", label: "Count", icon: Hash, hint: "Like 8 glasses" },
-  { value: "DURATION", label: "Duration", icon: Timer, hint: "Time, with a clock" },
+  { value: "DURATION", label: "Duration", icon: Timer, hint: "Like 30 minutes" },
 ];
 
 const SCHEDULE_OPTIONS: Option<Schedule["type"]>[] = [
@@ -346,7 +346,12 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Starts on" htmlFor="startDate" error={errors.startDate}>
+            <Field
+              label="Starts on"
+              htmlFor="startDate"
+              hint="Days before it are not counted as missed."
+              error={errors.startDate}
+            >
               <Input
                 id="startDate"
                 type="date"
@@ -355,15 +360,29 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
                 onChange={(event) => set("startDate", event.target.value)}
               />
             </Field>
-            <Field label="Ends on" htmlFor="endDate" error={errors.endDate}>
-              <Input
-                id="endDate"
-                type="date"
-                value={state.endDate}
-                min={state.startDate}
-                aria-invalid={errors.endDate ? true : undefined}
-                onChange={(event) => set("endDate", event.target.value)}
-              />
+            <Field
+              label="Ends on"
+              htmlFor="endDate"
+              optional
+              hint="Leave it empty to keep the habit going."
+              error={errors.endDate}
+            >
+              <div className="flex gap-2">
+                <Input
+                  id="endDate"
+                  type="date"
+                  value={state.endDate}
+                  min={state.startDate}
+                  aria-invalid={errors.endDate ? true : undefined}
+                  onChange={(event) => set("endDate", event.target.value)}
+                />
+                {/* Browsers give date inputs no reliable way to empty them. */}
+                {state.endDate && (
+                  <Button type="button" variant="outline" onClick={() => set("endDate", "")}>
+                    No end
+                  </Button>
+                )}
+              </div>
             </Field>
           </div>
         </Section>
@@ -527,19 +546,23 @@ function Section({
 type FieldProps = {
   label: string;
   htmlFor?: string;
+  optional?: boolean;
   hint?: string;
   error?: string;
   children: ReactNode;
 };
 
-function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+function Field({ label, htmlFor, optional, hint, error, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-2">
-      {htmlFor ? (
-        <Label htmlFor={htmlFor}>{label}</Label>
-      ) : (
-        <span className="text-sm leading-none font-medium">{label}</span>
-      )}
+      <div className="flex items-baseline gap-2">
+        {htmlFor ? (
+          <Label htmlFor={htmlFor}>{label}</Label>
+        ) : (
+          <span className="text-sm leading-none font-medium">{label}</span>
+        )}
+        {optional && <span className="text-muted-foreground text-xs">Optional</span>}
+      </div>
       {children}
       {hint && !error && <p className="text-muted-foreground text-sm">{hint}</p>}
       {error && (

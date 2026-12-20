@@ -343,8 +343,12 @@
   font-family: var(--font-bricolage), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Overscroll past the poster shows its paper, not the app's. */
-body:has(.poster) {
+/*
+ * Overscroll past a page that is all poster shows its paper; a poster inside the app keeps the
+ * app's. After navigating away, React keeps the sign-in page mounted but hidden with an inline
+ * display: none, and that one must not count.
+ */
+body:has(> .poster:not([style*="display: none"])) {
   background-color: var(--p-paper);
 }
 

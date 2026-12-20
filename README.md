@@ -7,9 +7,9 @@ A habit tracker built around a grid: habits down the side, days across the top.
   day, filled on the days it was done.
 - **Habits** — create and manage habits; each has its own page with today's check-in, streaks, a
   year of history and the goals it feeds.
-- **Clock** — a habit measured in time (study 5 hours, read 30 minutes) has a clock to start
-  when you begin and stop when you finish; the time is added to the day. Time can also be typed:
-  `4h`, `3h 30m`, `90m` or `1:30`, and a day can go past its target.
+- **Amounts** — a habit measured in a count or in time (8 glasses, study 2 hours) has a target
+  for the day and a step that each click adds, both shown under its name on the grid. The exact
+  amount can also be typed, in hours and minutes for time, and a day can go past its target.
 - **Progress** — every habit together over a week, month, year, all time or any dates you pick:
   completion over time, an activity heatmap, a day-by-day calendar, a per-habit table and
   plain-language insights.
@@ -44,12 +44,13 @@ pnpm dev                  # http://localhost:3000
 
 ## Scripts
 
-| Command                                       | What it does                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------ |
-| `pnpm dev` / `build` / `start`                | Development server, production build, production server.           |
-| `pnpm lint` / `typecheck` / `test`            | ESLint, route types + `tsc`, unit tests.                           |
-| `pnpm format`                                 | Prettier.                                                          |
-| `pnpm db:migrate` / `db:deploy` / `db:studio` | Create and apply a migration, apply pending ones, browse the data. |
+| Command                                       | What it does                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` / `build` / `start`                | Development server, production build, production server.                                                  |
+| `pnpm lint` / `typecheck` / `test`            | ESLint, route types + `tsc`, unit tests.                                                                  |
+| `pnpm format`                                 | Prettier.                                                                                                 |
+| `pnpm db:migrate` / `db:deploy` / `db:studio` | Create and apply a migration, apply pending ones, browse the data.                                        |
+| `pnpm db:seed`                                | Rebuild the `test` / `testtest` account with sample habits (local DB only; `--allow-remote` to override). |
 
 ## Sign-in
 
@@ -79,7 +80,6 @@ which addresses have accounts. An account with no email cannot reset its passwor
 | `src/features/habits/rules/`                   | The rule engine: pure TypeScript, no React, Prisma or system clock. Decides what is due, what a cell shows, whether it can be changed, and streaks. |
 | `src/features/habits/`                         | Habit validation, queries, server actions and the form.                                                                                             |
 | `src/features/checkins/`                       | Saving a day's value, and the field for typing an exact amount.                                                                                     |
-| `src/features/timers/`                         | The clock: starting, stopping and discarding it, and the controls in the header, the grid and a habit's page.                                       |
 | `src/features/grid/`                           | The grid: date ranges, the client store for unsaved changes, cells and keyboard handling.                                                           |
 | `src/features/stats/`                          | One habit's numbers: streaks, completion, the history calendar and the week-by-week chart.                                                          |
 | `src/features/progress/`                       | All habits together: day summaries, trends, per-habit performance and insights, and the period picker. Pure functions with tests.                   |
@@ -107,9 +107,10 @@ every push to `main` and every pull request, and the end-to-end tests against a 
 
 Arrow keys move, Home and End jump along the row, Space or Enter ticks a cell or adds one step,
 minus (or Shift+click) takes a step away, Backspace clears it, Page Up and Page Down change the
-week or month. On a count or time cell, typing a number (or F2, or a right-click) opens a field
-for the exact amount; for a habit with a target of an hour or more, a number on its own means
-hours.
+week or month. On a count or time cell, the pencil shown on hover (or F2, a right-click, a long
+press on a touch screen, or typing a digit) opens a field for the exact amount: hours and minutes
+for time. A digit typed on a time cell goes into the hours for a habit with a target of an hour
+or more, and into the minutes otherwise.
 
 ## How the numbers are worked out
 
@@ -120,9 +121,6 @@ hours.
 - **Goals** are never stored as a running total: a linked goal is recounted from check-ins every
   time, so it cannot drift from what was logged. A goal is on track while it keeps up with a
   steady pace, measured from the day it was set and from what was already done by then.
-- **The clock** adds its time to the day it was started, so a session that runs past midnight
-  still counts for the evening it began. The day counts as done at the minute the target was
-  passed, not when the clock was stopped. A clock left running for 12 hours or more asks how long
-  was really spent before adding anything. A day holds at most 24 hours.
+- **Time** is kept in whole minutes, and a day holds at most 24 hours.
 - Archived habits keep their history but are left out of the grid, Progress and "every habit"
-  goals. Archiving or pausing a habit stops its clock without adding the time.
+  goals.

@@ -12,14 +12,12 @@ import { AmountEditor } from "@/features/checkins/components/amount-editor";
 import type { LocalDate } from "@/features/habits/rules/local-date";
 import type { Measurement } from "@/features/habits/rules/types";
 import { getMaxCheckInValue } from "@/features/habits/schema";
-import { ClockPanel } from "@/features/timers/components/clock-panel";
 import { fail } from "@/lib/action-result";
-import { formatDurationInput, getBareUnit } from "@/lib/duration";
+import { formatCompactDuration, getBareUnit } from "@/lib/duration";
 import { formatDuration, formatNumber } from "@/lib/format";
 
 type TodayCheckInProps = {
   habitId: string;
-  name: string;
   date: LocalDate;
   measurement: Measurement;
   value: number;
@@ -31,12 +29,7 @@ type TodayCheckInProps = {
   statusLabel: string;
   /** Why today cannot be changed, or null when it can. */
   denial: string | null;
-  /** When this habit's clock started, as an ISO instant, or null when it is not running. */
-  timerStartedAt: string | null;
 };
-
-/** Minutes the quick buttons add to a habit measured in time. */
-const QUICK_ADD = [15, 30, 60];
 
 /** "1 h 30 min to go", "Target reached", "45 min over the target". */
 function describeRemaining(value: number, target: number, time: boolean): string {
@@ -48,7 +41,7 @@ function describeRemaining(value: number, target: number, time: boolean): string
 
 /** Today's check-in for one habit, without going to the grid. */
 export function TodayCheckIn(props: TodayCheckInProps) {
-  const { habitId, name, date, measurement, target, step, unit, statusLabel, denial } = props;
+  const { habitId, date, measurement, target, step, unit, statusLabel, denial } = props;
   const router = useRouter();
   const [value, setValue] = useState(props.value);
   const [saved, setSaved] = useState(props.value);
@@ -62,6 +55,9 @@ export function TodayCheckIn(props: TodayCheckInProps) {
   const done = value >= target;
   const time = measurement === "DURATION";
   const max = getMaxCheckInValue(measurement);
+  // "+15m" on the button, "Add 15 min" when read aloud.
+  const stepText = time ? formatCompactDuration(step) : formatNumber(step);
+  const stepWords = time ? formatDuration(step) : formatNumber(step);
 
   function change(next: number) {
     const clamped = Math.min(max, Math.max(0, next));
@@ -94,8 +90,7 @@ export function TodayCheckIn(props: TodayCheckInProps) {
         <AmountEditor
           kind={time ? "time" : "count"}
           bareUnit={getBareUnit(target)}
-          initialText={time ? formatDurationInput(value) : String(value)}
-          selectInitial
+          initialValue={value}
           label={time ? "Time today" : "Today's amount"}
           unit={unit}
           submitLabel="Save"
@@ -169,60 +164,30 @@ export function TodayCheckIn(props: TodayCheckInProps) {
             </p>
           </div>
 
-          {time ? (
-            <>
-              <ClockPanel
-                habitId={habitId}
-                name={name}
-                startedAt={props.timerStartedAt}
-                canStart={!locked}
-              />
-              {!locked && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {QUICK_ADD.map((minutes) => (
-                    <Button
-                      key={minutes}
-                      variant="outline"
-                      size="sm"
-                      aria-label={`Add ${formatDuration(minutes)}`}
-                      disabled={value >= max}
-                      onClick={() => change(value + minutes)}
-                    >
-                      +{formatDurationInput(minutes)}
-                    </Button>
-                  ))}
-                  <div className="ml-auto">{editor}</div>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="flex-1"
-                  disabled={locked || value === 0}
-                  aria-label={`Take away ${step}`}
-                  onClick={() => change(value - step)}
-                >
-                  <Minus data-icon="inline-start" />
-                  {step}
-                </Button>
-                <Button
-                  size="lg"
-                  className="flex-1"
-                  disabled={locked}
-                  aria-label={`Add ${step}`}
-                  onClick={() => change(value + step)}
-                >
-                  <Plus data-icon="inline-start" />
-                  {step}
-                </Button>
-              </div>
-              {!locked && <div className="flex justify-end">{editor}</div>}
-            </>
-          )}
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              disabled={locked || value === 0}
+              aria-label={`Take away ${stepWords}`}
+              onClick={() => change(value - step)}
+            >
+              <Minus data-icon="inline-start" />
+              {stepText}
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
+              disabled={locked || value >= max}
+              aria-label={`Add ${stepWords}`}
+              onClick={() => change(value + step)}
+            >
+              <Plus data-icon="inline-start" />
+              {stepText}
+            </Button>
+          </div>
+          {!locked && <div className="flex justify-end">{editor}</div>}
         </div>
       )}
 

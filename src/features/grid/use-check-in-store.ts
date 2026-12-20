@@ -140,14 +140,5 @@ export function useCheckInStore(
     setRecent(new Map());
   }, []);
 
-  /** Takes in a value saved some other way, such as by stopping a clock. */
-  const applySaved = useCallback((entry: CheckInEntry) => {
-    const key = makeCellKey(entry.habitId, entry.date);
-    setSaved((current) =>
-      entry.value === 0 ? without(current, key) : new Map(current).set(key, entry),
-    );
-    setRecent((current) => new Map(current).set(key, entry));
-  }, []);
-
-  return { saved, pending, saving, setValue, noteRefresh, applySaved };
+  return { saved, pending, saving, setValue, noteRefresh };
 }

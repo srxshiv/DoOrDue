@@ -199,7 +199,7 @@ function HabitMosaic() {
 }
 
 /** An orange "due" sticker slapped on the page, its rim text slowly turning. */
-function DueSticker({ className, rimId }: { className: string; rimId: string }) {
+export function DueSticker({ className, rimId }: { className: string; rimId: string }) {
   return (
     <div className={cn("parallax absolute [--depth:30]", className)}>
       <div className="animate-float size-full">

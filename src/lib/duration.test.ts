@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatClock,
-  formatCompactDuration,
-  formatDurationInput,
-  formatShortClock,
-  parseDuration,
-} from "./duration";
+import { formatCompactDuration, formatDurationInput, parseDuration } from "./duration";
 
 describe("parseDuration", () => {
   it.each([
@@ -90,20 +84,5 @@ describe("formatCompactDuration", () => {
     [6005, "100h"],
   ])("writes %i minutes as %j", (minutes, text) => {
     expect(formatCompactDuration(minutes)).toBe(text);
-  });
-});
-
-describe("clocks", () => {
-  it("shows hours, minutes and seconds", () => {
-    expect(formatClock(0)).toBe("0:00:00");
-    expect(formatClock(2527)).toBe("0:42:07");
-    expect(formatClock(43439)).toBe("12:03:59");
-    expect(formatClock(-5)).toBe("0:00:00");
-  });
-
-  it("shows the largest units where there is little room", () => {
-    expect(formatShortClock(45)).toBe("45s");
-    expect(formatShortClock(2527)).toBe("42m");
-    expect(formatShortClock(3900)).toBe("1h 05m");
   });
 });

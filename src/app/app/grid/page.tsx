@@ -1,10 +1,6 @@
-import { Grid3x3 } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { GridSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
 import type { CheckInEntry } from "@/features/checkins/schema";
 import { listGoals } from "@/features/goals/data";
@@ -12,6 +8,7 @@ import { buildGoalViews, countGoals } from "@/features/goals/view";
 import { GridLegend } from "@/features/grid/components/grid-legend";
 import { summarizeAllTime } from "@/features/grid/all-time";
 import { AllTimeGrid } from "@/features/grid/components/all-time-grid";
+import { EmptyGrid } from "@/features/grid/components/empty-grid";
 import { GridToolbar } from "@/features/grid/components/grid-toolbar";
 import { GridViewSwitch } from "@/features/grid/components/grid-view-switch";
 import { GridWorkspace, type GridHabit } from "@/features/grid/components/grid-workspace";
@@ -38,7 +35,6 @@ import {
 import type { LocalDateTime } from "@/features/habits/rules/clock";
 import { resolveRule } from "@/features/habits/rules/schedule";
 import { loadHistories, type HabitHistoryRecord } from "@/features/progress/data";
-import { listRunningTimers } from "@/features/timers/data";
 import { getUserNow, resolveTimeZone } from "@/lib/user-clock";
 
 export const metadata: Metadata = { title: "Grid" };
@@ -46,12 +42,7 @@ export const metadata: Metadata = { title: "Grid" };
 /** How far back the overview's streak can reach. */
 const OVERVIEW_DAYS = 400;
 
-function toGridHabit(
-  habit: HabitRecord,
-  today: LocalDate,
-  weekStartsOn: WeekStart,
-  timerStartedAt: string | null,
-): GridHabit {
+function toGridHabit(habit: HabitRecord, today: LocalDate, weekStartsOn: WeekStart): GridHabit {
   const rule = resolveRule(habit.definition, today);
   const { measurement } = habit.definition;
   return {
@@ -63,9 +54,9 @@ function toGridHabit(
       .filter(Boolean)
       .join(" · "),
     unit: measurement === "COUNT" ? (habit.unitLabel ?? "") : "",
+    target: rule.target,
     incrementStep: habit.incrementStep,
     definition: habit.definition,
-    timerStartedAt,
   };
 }
 
@@ -74,20 +65,6 @@ function toEntries(histories: readonly HabitHistoryRecord[], range: DateRange): 
     [...checkIns]
       .filter(([date]) => date >= range.from && date <= range.to)
       .map(([date, record]) => ({ habitId: habit.id, date, ...record })),
-  );
-}
-
-function EmptyGrid() {
-  return (
-    <EmptyState
-      icon={Grid3x3}
-      title="Your grid is empty"
-      description="Add a habit and it shows up here, one row a habit."
-    >
-      <Button asChild size="lg">
-        <Link href="/app/habits/new">Create your first habit</Link>
-      </Button>
-    </EmptyState>
   );
 }
 
@@ -118,12 +95,10 @@ async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams
 
   const overviewFrom = addDays(now.date, -OVERVIEW_DAYS);
   const loadedFrom = minDate(overviewFrom, shown.from);
-  const [histories, goals, timers] = await Promise.all([
+  const [histories, goals] = await Promise.all([
     loadHistories(user.id, timeZone, loadedFrom),
     listGoals(user.id, timeZone, { archived: false }),
-    listRunningTimers(user.id),
   ]);
-  const timerStarts = new Map(timers.map((timer) => [timer.habitId, timer.startedAt]));
   const active = histories.filter((history) => !history.definition.archived);
 
   if (active.length === 0) {
@@ -147,9 +122,7 @@ async function Grid({ searchParams }: Pick<PageProps<"/app/grid">, "searchParams
   return (
     <GridWorkspace
       key={`${range.from}:${range.to}:${timeZone}`}
-      habits={active.map(({ habit }) =>
-        toGridHabit(habit, now.date, user.weekStartsOn, timerStarts.get(habit.id) ?? null),
-      )}
+      habits={active.map(({ habit }) => toGridHabit(habit, now.date, user.weekStartsOn))}
       entries={toEntries(active, shown)}
       range={range}
       view={view}

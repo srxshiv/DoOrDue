@@ -1,4 +1,4 @@
-import { Check, Clock, Plus, X } from "lucide-react";
+import { Check, Clock, Pencil, Plus, X } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 import { formatCellValue, MARK_CLASSES } from "@/features/grid/cell-style";
 import type { CellStatus } from "@/features/habits/rules/cell-state";
@@ -17,6 +17,8 @@ type GridCellProps = {
   isToday: boolean;
   startsWeek: boolean;
   writable: boolean;
+  /** Has an amount that can be typed in exactly, behind a pencil shown on hover. */
+  editable: boolean;
   focused: boolean;
   label: string;
 };
@@ -87,6 +89,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
     isToday,
     startsWeek,
     writable,
+    editable,
     focused,
     label,
   } = props;
@@ -104,7 +107,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
       title={label}
       aria-disabled={writable ? undefined : true}
       className={cn(
-        "group/cell focus-visible:ring-ring border-line flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
+        "group/cell focus-visible:ring-ring border-line relative flex h-(--row) cursor-pointer items-center justify-center border-l outline-none select-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset aria-disabled:cursor-default",
         writable && "hover:bg-muted/70",
         startsWeek && "border-l-foreground/25 dark:border-l-foreground/15",
         isToday && "bg-accent/60",
@@ -134,6 +137,17 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
           />
         )}
       </span>
+      {editable && (
+        // Only a pointer needs it: the keyboard has F2 and digits, a touch screen a long press.
+        <span
+          data-edit
+          aria-hidden
+          title="Type an exact amount"
+          className="bg-card text-muted-foreground ring-border hover:text-foreground absolute top-1 right-1 z-10 hidden size-5 items-center justify-center rounded-full shadow-xs ring-1 group-hover/cell:flex group-data-[view=month]/grid:top-0.5 group-data-[view=month]/grid:right-0.5 group-data-[view=month]/grid:size-4"
+        >
+          <Pencil className="size-3 group-data-[view=month]/grid:size-2.5" strokeWidth={2.5} />
+        </span>
+      )}
     </div>
   );
 });

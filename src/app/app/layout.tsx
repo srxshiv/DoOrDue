@@ -9,17 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { requireUser } from "@/features/auth/session";
 import { TimeZoneSync } from "@/features/settings/components/time-zone-sync";
-import { RunningClocks } from "@/features/timers/components/running-clocks";
-import { listRunningTimers } from "@/features/timers/data";
 
 async function Account() {
   const user = await requireUser();
   return <UserMenu name={user.name} username={user.username} email={user.email} />;
-}
-
-async function Clocks() {
-  const user = await requireUser();
-  return <RunningClocks timers={await listRunningTimers(user.id)} />;
 }
 
 async function TimeZoneBanner() {
@@ -39,9 +32,6 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             <AppNav />
           </Suspense>
           <div className="ml-auto flex items-center gap-1.5">
-            <Suspense>
-              <Clocks />
-            </Suspense>
             <Button asChild size="sm" className="mr-1 rounded-full max-sm:size-8 max-sm:px-0">
               <Link href="/app/habits/new" aria-label="Add habit">
                 <Plus data-icon="inline-start" className="max-sm:m-0" />

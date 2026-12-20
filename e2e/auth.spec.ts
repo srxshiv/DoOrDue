@@ -53,6 +53,7 @@ test("sign up with a username, adopt the device time zone, change settings, sign
 
   await page.getByRole("button", { name: "Switch", exact: true }).click();
   await expect(page.getByLabel("Time zone")).toHaveValue(/^Asia\/(Kolkata|Calcutta)$/);
+  await expect(page.getByRole("status").filter({ hasText: "Your device is on" })).toBeHidden();
 
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
