@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { FormSkeleton, HeaderSkeleton } from "@/components/skeletons";
+import { EditSkeleton } from "@/components/skeletons";
 import { requireUser } from "@/features/auth/session";
 import { GoalForm } from "@/features/goals/components/goal-form";
 import { getGoal } from "@/features/goals/data";
@@ -15,14 +15,7 @@ export const metadata: Metadata = { title: "Edit goal" };
 
 export default function EditGoalPage({ params }: PageProps<"/app/goals/[id]/edit">) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col gap-6">
-          <HeaderSkeleton />
-          <FormSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<EditSkeleton />}>
       <EditGoal params={params} />
     </Suspense>
   );

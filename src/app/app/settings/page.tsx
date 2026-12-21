@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SettingsSkeleton } from "@/components/skeletons";
 import { AccountSettings } from "@/features/auth/components/account-settings";
 import { requireUser } from "@/features/auth/session";
 import { SettingsForm } from "@/features/settings/components/settings-form";
@@ -13,14 +13,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <Suspense
-        fallback={
-          <div role="status" aria-label="Loading" className="flex flex-col gap-8">
-            <Skeleton className="h-40 w-full max-w-3xl rounded-xl" />
-            <Skeleton className="h-56 w-full max-w-3xl rounded-xl" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SettingsSkeleton />}>
         <Settings />
       </Suspense>
     </>

@@ -14,7 +14,11 @@ type SegmentedLinksProps = {
 /** A row of mutually exclusive views, each its own URL. */
 export function SegmentedLinks({ label, items, className }: SegmentedLinksProps) {
   return (
-    <nav aria-label={label} className={cn("bg-muted inline-flex rounded-full p-1", className)}>
+    <nav
+      aria-label={label}
+      data-segments
+      className={cn("bg-muted inline-flex rounded-full p-1", className)}
+    >
       {items.map((item) => (
         <Link
           key={item.href}

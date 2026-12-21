@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { FormSkeleton, HeaderSkeleton } from "@/components/skeletons";
+import { EditSkeleton } from "@/components/skeletons";
 import { requireUser } from "@/features/auth/session";
 import { HabitForm } from "@/features/habits/components/habit-form";
 import { getHabit } from "@/features/habits/data";
@@ -15,14 +15,7 @@ export const metadata: Metadata = { title: "Edit habit" };
 
 export default function EditHabitPage({ params }: PageProps<"/app/habits/[id]/edit">) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-col gap-6">
-          <HeaderSkeleton />
-          <FormSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<EditSkeleton />}>
       <EditHabit params={params} />
     </Suspense>
   );

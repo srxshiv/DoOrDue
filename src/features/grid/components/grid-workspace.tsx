@@ -416,6 +416,7 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       {toolbar}
       <div
         data-view={view}
+        data-dims-while-loading
         className={cn(
           "group/grid surface max-h-[calc(100dvh-9rem)] overflow-auto [--total:0px] sm:[--name-column:15rem] lg:[--name-column:18rem] lg:[--total:5.5rem]",
           // A phone shows the whole week without sideways scrolling, so its cells are smaller.

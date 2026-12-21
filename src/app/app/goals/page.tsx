@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { DashboardSkeleton } from "@/components/skeletons";
+import { GoalsSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
 import { EmptyGoals } from "@/features/goals/components/empty-goals";
@@ -47,7 +47,7 @@ export default function GoalsPage() {
           </Link>
         </Button>
       </PageHeader>
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<GoalsSkeleton />}>
         <Goals />
       </Suspense>
     </>

@@ -1,12 +1,13 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppNav, MobileNav } from "@/components/app-nav";
+import { AppNav, AppNavFallback, MobileNav, MobileNavFallback } from "@/components/app-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth/components/user-menu";
+import { APP_HOME } from "@/features/auth/paths";
 import { requireUser } from "@/features/auth/session";
 import { TimeZoneSync } from "@/features/settings/components/time-zone-sync";
 
@@ -27,13 +28,13 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         {/* Three columns with equal sides, so the tabs sit in the true middle of the bar. */}
         <div className="mx-auto grid h-15 w-full max-w-[100rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-6 lg:px-10">
           <Link
-            href="/app"
+            href={APP_HOME}
             aria-label="Do Or Due"
             className="justify-self-start text-[1.0625rem] whitespace-nowrap"
           >
             <Logo />
           </Link>
-          <Suspense>
+          <Suspense fallback={<AppNavFallback />}>
             <AppNav />
           </Suspense>
           <div className="col-start-3 flex items-center gap-1 justify-self-end">
@@ -58,7 +59,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <main className="page-enter mx-auto flex w-full max-w-[100rem] flex-1 flex-col gap-6 px-4 pt-6 pb-30 sm:px-6 md:pb-12 lg:px-10 lg:pt-8">
         {children}
       </main>
-      <Suspense>
+      <Suspense fallback={<MobileNavFallback />}>
         <MobileNav />
       </Suspense>
     </div>

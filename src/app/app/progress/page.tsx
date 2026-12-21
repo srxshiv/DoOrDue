@@ -12,9 +12,9 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
-import { DashboardSkeleton } from "@/components/skeletons";
+import { ProgressSkeleton } from "@/components/skeletons";
 import { requireUser } from "@/features/auth/session";
-import { listGoals } from "@/features/goals/data";
+import { listGoals, type GoalRecord } from "@/features/goals/data";
 import { buildGoalViews } from "@/features/goals/view";
 import { formatLongDate, formatMonthName, formatShortDate } from "@/features/grid/grid-range";
 import { deriveCellStates, type CellStatus } from "@/features/habits/rules/cell-state";
@@ -99,7 +99,7 @@ export default function ProgressPage({ searchParams }: PageProps<"/app/progress"
   return (
     <>
       <PageHeader title="Progress" />
-      <Suspense fallback={<DashboardSkeleton />}>
+      <Suspense fallback={<ProgressSkeleton />}>
         <Progress searchParams={searchParams} />
       </Suspense>
     </>
@@ -113,7 +113,11 @@ async function Progress({ searchParams }: Pick<PageProps<"/app/progress">, "sear
   const now = getUserNow(user.timezone);
   const { weekStartsOn } = user;
 
-  const all = await loadHistories(user.id, timeZone);
+  // Only the Habits tab shows goals; asking alongside the histories saves it a round trip.
+  const [all, goals] = await Promise.all([
+    loadHistories(user.id, timeZone),
+    query.tab === "habits" ? listGoals(user.id, timeZone, { archived: false }) : [],
+  ]);
   const histories = all.filter((history) => !history.definition.archived);
   if (histories.length === 0) return <EmptyProgress />;
 
@@ -126,11 +130,11 @@ async function Progress({ searchParams }: Pick<PageProps<"/app/progress">, "sear
   return (
     <>
       <ProgressControls query={query} range={range} today={now.date} />
-      {query.tab === "overview" && <Overview {...context} />}
-      {query.tab === "activity" && <Activity {...context} />}
-      {query.tab === "habits" && (
-        <Habits {...context} userId={user.id} timeZone={timeZone} all={all} />
-      )}
+      <div data-dims-while-loading className="flex flex-col gap-6">
+        {query.tab === "overview" && <Overview {...context} />}
+        {query.tab === "activity" && <Activity {...context} />}
+        {query.tab === "habits" && <Habits {...context} all={all} goals={goals} />}
+      </div>
     </>
   );
 }
@@ -494,21 +498,17 @@ function Activity({ query, range, histories, now, weekStartsOn }: Context) {
   );
 }
 
-async function Habits({
+function Habits({
   range,
   histories,
   now,
   weekStartsOn,
-  userId,
-  timeZone,
   all,
-}: Context & { userId: string; timeZone: string; all: readonly HabitHistoryRecord[] }) {
-  const goals = buildGoalViews(
-    await listGoals(userId, timeZone, { archived: false }),
-    all,
-    now,
-    weekStartsOn,
-  ).filter((view) => view.progress.status === "on_track" || view.progress.status === "at_risk");
+  goals: current,
+}: Context & { all: readonly HabitHistoryRecord[]; goals: readonly GoalRecord[] }) {
+  const goals = buildGoalViews(current, all, now, weekStartsOn).filter(
+    (view) => view.progress.status === "on_track" || view.progress.status === "at_risk",
+  );
 
   const rows: PerformanceRow[] = histories.map((history) => {
     const feeding = goals.filter((view) =>

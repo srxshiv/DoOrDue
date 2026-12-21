@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { formatLongDate } from "@/features/grid/grid-range";
 import { getDateParts, getWeekday, type LocalDate } from "@/features/habits/rules/local-date";
 import { getHeatLevel, type DaySummary } from "@/features/progress/day-summary";
@@ -96,12 +97,15 @@ export function ActivityHeatmap({ days, today, dayHref, selected }: ActivityHeat
                     prefetch={false}
                     title={describeDay(day)}
                     aria-label={describeDay(day)}
+                    data-heat-day
                     className={cn(
                       "focus-visible:ring-ring size-(--square) rounded-[3px] outline-none focus-visible:ring-2",
                       getCellClass(day, today),
                       selected === day.date && "ring-foreground ring-2 ring-offset-1",
                     )}
-                  />
+                  >
+                    <LinkPending />
+                  </Link>
                 );
               }),
             ];

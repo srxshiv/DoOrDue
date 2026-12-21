@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Meter } from "@/components/meter";
-import { PageSkeleton } from "@/components/skeletons";
+import { HabitSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
@@ -12,7 +12,7 @@ import { TodayCheckIn } from "@/features/checkins/components/today-check-in";
 import { listHabitCheckIns } from "@/features/checkins/data";
 import { describeDenial } from "@/features/checkins/messages";
 import { GoalMini } from "@/features/goals/components/goal-mini";
-import { listGoals } from "@/features/goals/data";
+import { listGoals, type GoalRecord } from "@/features/goals/data";
 import { buildGoalViews, type GoalView } from "@/features/goals/view";
 import { STATUS_LABELS } from "@/features/grid/cell-style";
 import { formatMonthName, formatShortDate } from "@/features/grid/grid-range";
@@ -88,15 +88,16 @@ function getPeriods(
   ];
 }
 
-/** The goals this habit feeds, each with where it stands. */
-async function loadLinkedGoals(
+/** Of the goals a user is working on, the ones this habit feeds, each with where it stands. */
+async function buildLinkedGoals(
   userId: string,
   habit: HabitRecord,
+  current: readonly GoalRecord[],
   timeZone: string,
   now: LocalDateTime,
   weekStartsOn: WeekStart,
 ): Promise<GoalView[]> {
-  const goals = (await listGoals(userId, timeZone, { archived: false })).filter(
+  const goals = current.filter(
     (goal) =>
       goal.definition.metric !== "MANUAL" &&
       (goal.habitIds.includes(habit.id) || (goal.allHabits && !habit.definition.archived)),
@@ -111,7 +112,7 @@ async function loadLinkedGoals(
 
 export default function HabitPage({ params }: PageProps<"/app/habits/[id]">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<HabitSkeleton />}>
       <HabitDetail params={params} />
     </Suspense>
   );
@@ -120,16 +121,19 @@ export default function HabitPage({ params }: PageProps<"/app/habits/[id]">) {
 async function HabitDetail({ params }: Pick<PageProps<"/app/habits/[id]">, "params">) {
   const user = await requireUser();
   const id = habitIdSchema.safeParse((await params).id);
-  const habit = id.success ? await getHabit(user.id, id.data) : null;
-  if (!habit) notFound();
+  if (!id.success) notFound();
 
   const timeZone = resolveTimeZone(user.timezone);
   const now = getUserNow(user.timezone);
   const { weekStartsOn } = user;
-  const [checkIns, goals] = await Promise.all([
-    listHabitCheckIns(user.id, habit.id, timeZone),
-    loadLinkedGoals(user.id, habit, timeZone, now, weekStartsOn),
+  // None of these needs another's answer, and every one is scoped to the user: one round trip.
+  const [habit, checkIns, currentGoals] = await Promise.all([
+    getHabit(user.id, id.data),
+    listHabitCheckIns(user.id, id.data, timeZone),
+    listGoals(user.id, timeZone, { archived: false }),
   ]);
+  if (!habit) notFound();
+  const goals = await buildLinkedGoals(user.id, habit, currentGoals, timeZone, now, weekStartsOn);
 
   const { definition } = habit;
   const history = { definition, checkIns };

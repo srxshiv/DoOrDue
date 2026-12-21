@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -21,8 +22,11 @@ export type CurrentUser = {
 
 /** The signed-in user, verified against the database. Deduplicated within one request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  // Read the request first: while prerendering this is where rendering stops, before
-  // getAuth() would demand secrets the build does not have.
+  // Only a real request gets past this line. Prerendering stops here, before getAuth() would
+  // demand secrets the build does not have. So does the render behind a link's prefetch, which
+  // has the visitor's cookies too: without this, every link on screen would look up the session
+  // and run its page's queries, only to throw the answers away.
+  await io();
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;

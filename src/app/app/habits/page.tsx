@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { RowsSkeleton } from "@/components/skeletons";
+import { HabitsSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
 import { EmptyHabits } from "@/features/habits/components/empty-habits";
@@ -74,7 +74,7 @@ export default function HabitsPage() {
           </Link>
         </Button>
       </PageHeader>
-      <Suspense fallback={<RowsSkeleton />}>
+      <Suspense fallback={<HabitsSkeleton />}>
         <Habits />
       </Suspense>
     </>

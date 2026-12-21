@@ -24,7 +24,7 @@ const DOT_TITLES: Record<DotMark, string> = { done: "done", partial: "partly don
 /** Each habit since the day it began, a dot a day, filled on the days it was done. */
 export function AllTimeGrid({ habits }: { habits: readonly AllTimeHabit[] }) {
   return (
-    <ul className="grid gap-4 xl:grid-cols-2">
+    <ul data-dims-while-loading className="grid gap-4 xl:grid-cols-2">
       {habits.map(({ id, name, color, icon, summary }) => (
         <li key={id} data-habit-color={color} className="surface flex flex-col gap-4 p-5 sm:p-6">
           <div className="flex items-center justify-between gap-4">

@@ -426,24 +426,51 @@ body:has(> .poster:not([style*="display: none"])) {
 }
 
 /*
- * A page's parts rise in as they arrive. The fill is `backwards`, not `both`: a transform held
- * after the end would make each part a containing block for anything fixed inside it.
+ * A page's parts appear the moment they arrive, in place. Its skeleton is shaped like the content
+ * down to the card frames, so a fade on arrival would only make those frames blink. The skeleton
+ * itself waits a beat and then fades in, so a page whose data comes quickly never flashes one.
  */
-@keyframes page-in {
+@keyframes skeleton-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
 }
 @utility page-enter {
-  & > * {
-    animation: page-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  /* A skeleton waits a beat before it shows, so a page that arrives quickly never flashes one. */
   & > [role="status"] {
-    animation-duration: 0.3s;
-    animation-delay: 0.15s;
+    animation: skeleton-in 0.2s ease-out 0.1s backwards;
   }
+}
+
+/*
+ * A link whose page is still on the way carries a [data-link-pending] mark (see LinkPending).
+ * The press is answered at once: the link looks chosen, and in a row of segments the choice moves
+ * over to it. What the link is about to replace dims once the wait is long enough to notice.
+ */
+[data-slot="button"]:has(> [data-link-pending]) {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+[data-heat-day]:has(> [data-link-pending]) {
+  box-shadow:
+    0 0 0 1px var(--card),
+    0 0 0 3px var(--foreground);
+}
+[data-segments] > a:has(> [data-link-pending]) {
+  background-color: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px var(--border);
+}
+[data-segments]:has([data-link-pending]) > a[aria-current]:not(:has(> [data-link-pending])) {
+  background-color: transparent;
+  color: var(--muted-foreground);
+  box-shadow: none;
+}
+[data-dims-while-loading] {
+  transition: opacity 0.15s ease-out;
+}
+main:has([data-link-pending]) [data-dims-while-loading] {
+  opacity: 0.5;
+  transition: opacity 0.25s ease-out 0.12s;
 }
 
 /* A hairline under a sticky bar, drawn in once the page has scrolled beneath it. */
@@ -457,14 +484,6 @@ body:has(> .poster:not([style*="display: none"])) {
     animation: scroll-edge linear both;
     animation-timeline: scroll(root);
     animation-range: 0 2.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  @keyframes page-in {
-    from {
-      opacity: 0;
-    }
   }
 }
 
