@@ -20,11 +20,6 @@ export type HabitRecord = {
 
 type HabitRow = Habit & { rules: HabitRule[]; pauses: HabitPause[] };
 
-const withRulesAndPauses = {
-  rules: { orderBy: { effectiveFrom: "asc" } },
-  pauses: { orderBy: { startDate: "asc" } },
-} as const;
-
 function toSchedule(rule: HabitRule): Schedule {
   switch (rule.scheduleType) {
     case "DAILY":
@@ -83,18 +78,43 @@ function toHabitRecord(row: HabitRow): HabitRecord {
   };
 }
 
+function groupByHabit<T extends { habitId: string }>(rows: readonly T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.habitId);
+    if (group) group.push(row);
+    else groups.set(row.habitId, [row]);
+  }
+  return groups;
+}
+
+/**
+ * Habits with their rules and pauses. The three are asked for side by side: an `include` waits
+ * for the habits before asking for the rest, which costs a second round trip to the database.
+ */
+async function loadHabitRows(where: { userId: string; id?: string }): Promise<HabitRow[]> {
+  const [habits, rules, pauses] = await Promise.all([
+    db().habit.findMany({ where, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    db().habitRule.findMany({ where: { habit: where }, orderBy: { effectiveFrom: "asc" } }),
+    db().habitPause.findMany({ where: { habit: where }, orderBy: { startDate: "asc" } }),
+  ]);
+  const rulesByHabit = groupByHabit(rules);
+  const pausesByHabit = groupByHabit(pauses);
+  return habits.map((habit) => ({
+    ...habit,
+    rules: rulesByHabit.get(habit.id) ?? [],
+    pauses: pausesByHabit.get(habit.id) ?? [],
+  }));
+}
+
 /** Every habit a user has, archived or not, in their chosen order. */
 export async function listAllHabits(userId: string): Promise<HabitRecord[]> {
-  const rows = await db().habit.findMany({
-    where: { userId },
-    include: withRulesAndPauses,
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
+  const rows = await loadHabitRows({ userId });
   return rows.map(toHabitRecord);
 }
 
 /** `id` must already be a valid UUID. */
 export async function getHabit(userId: string, id: string): Promise<HabitRecord | null> {
-  const row = await db().habit.findFirst({ where: { id, userId }, include: withRulesAndPauses });
+  const [row] = await loadHabitRows({ userId, id });
   return row ? toHabitRecord(row) : null;
 }

@@ -1,12 +1,12 @@
-import { ListChecks, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { RowsSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
+import { EmptyHabits } from "@/features/habits/components/empty-habits";
 import { HabitList, type HabitListItem } from "@/features/habits/components/habit-list";
 import {
   describeAmount,
@@ -92,15 +92,7 @@ async function Habits() {
   return (
     <>
       {active.length === 0 ? (
-        <EmptyState
-          icon={ListChecks}
-          title="No habits yet"
-          description="Each one becomes a row on your grid."
-        >
-          <Button asChild size="lg">
-            <Link href="/app/habits/new">Create your first habit</Link>
-          </Button>
-        </EmptyState>
+        <EmptyHabits hasArchived={archived.length > 0} />
       ) : (
         <HabitList items={active} archived={false} />
       )}

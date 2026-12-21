@@ -46,7 +46,7 @@ export function UserMenu({ name, username, email }: UserMenuProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="bg-accent hover:bg-accent/70 rounded-full"
+          className="bg-accent hover:bg-accent/70 size-8 rounded-full"
           aria-label="Account menu"
         >
           <span className="text-xs font-medium">{getInitials(name)}</span>

@@ -1,12 +1,12 @@
-import { Plus, Target } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
+import { EmptyGoals } from "@/features/goals/components/empty-goals";
 import { GoalCard } from "@/features/goals/components/goal-card";
 import { loadGoalViews } from "@/features/goals/load";
 import type { GoalStatus } from "@/features/goals/progress";
@@ -103,19 +103,7 @@ async function Goals() {
     user.weekStartsOn,
   );
 
-  if (views.length === 0) {
-    return (
-      <EmptyState
-        icon={Target}
-        title="No goals yet"
-        description="Like 20 workouts this month, or 100 hours of reading this year."
-      >
-        <Button asChild size="lg">
-          <Link href="/app/goals/new">Set your first goal</Link>
-        </Button>
-      </EmptyState>
-    );
-  }
+  if (views.length === 0) return <EmptyGoals />;
 
   const current = views.filter((view) => !view.goal.archived);
   const active = current.filter((view) => !isFinished(view)).sort(byUrgency);

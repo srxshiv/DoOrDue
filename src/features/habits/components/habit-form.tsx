@@ -1,9 +1,18 @@
 "use client";
 
-import { ChevronDown, Hash, Smile, SquareCheck, Timer, type LucideIcon } from "lucide-react";
+import {
+  CalendarPlus,
+  ChevronDown,
+  Hash,
+  Smile,
+  SquareCheck,
+  Timer,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -367,22 +376,13 @@ export function HabitForm({ habitId, initial, today, weekStartsOn }: HabitFormPr
               hint="Leave it empty to keep the habit going."
               error={errors.endDate}
             >
-              <div className="flex gap-2">
-                <Input
-                  id="endDate"
-                  type="date"
-                  value={state.endDate}
-                  min={state.startDate}
-                  aria-invalid={errors.endDate ? true : undefined}
-                  onChange={(event) => set("endDate", event.target.value)}
-                />
-                {/* Browsers give date inputs no reliable way to empty them. */}
-                {state.endDate && (
-                  <Button type="button" variant="outline" onClick={() => set("endDate", "")}>
-                    No end
-                  </Button>
-                )}
-              </div>
+              <EndDateInput
+                id="endDate"
+                value={state.endDate}
+                min={state.startDate}
+                invalid={Boolean(errors.endDate)}
+                onChange={(value) => set("endDate", value)}
+              />
             </Field>
           </div>
         </Section>
@@ -570,6 +570,84 @@ function Field({ label, htmlFor, optional, hint, error, children }: FieldProps) 
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+type EndDateInputProps = {
+  id: string;
+  value: string;
+  min: string;
+  invalid: boolean;
+  onChange: (value: string) => void;
+};
+
+/**
+ * Keeps the date box hidden until the user asks for one: Safari draws today's date into an
+ * empty date box, and iOS fills it in as soon as the box is tapped.
+ */
+function EndDateInput({ id, value, min, invalid, onChange }: EndDateInputProps) {
+  const [open, setOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  function openDateBox() {
+    flushSync(() => setOpen(true));
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    try {
+      input.showPicker();
+    } catch {
+      // Some browsers refuse to open the picker from script; the focused box still takes typing.
+    }
+  }
+
+  function clearDate() {
+    flushSync(() => {
+      onChange("");
+      setOpen(false);
+    });
+    triggerRef.current?.focus();
+  }
+
+  if (value === "" && !open) {
+    return (
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        aria-describedby={`${id}-none`}
+        onClick={openDateBox}
+        className="border-input text-muted-foreground hover:border-ring hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 flex h-10 w-full items-center justify-between rounded-lg border border-dashed px-3 text-base transition-colors outline-none focus-visible:ring-3 md:text-sm"
+      >
+        <span id={`${id}-none`}>No end date</span>
+        <CalendarPlus className="size-4" aria-hidden />
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className="flex gap-2"
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        // A picker opening can blur the box with nowhere to go; only collapse when focus moved on.
+        if (value === "" && next !== null && !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
+      <Input
+        ref={inputRef}
+        id={id}
+        type="date"
+        value={value}
+        min={min}
+        aria-invalid={invalid || undefined}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <Button type="button" variant="outline" onClick={clearDate}>
+        No end
+      </Button>
     </div>
   );
 }

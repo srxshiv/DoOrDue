@@ -1,6 +1,5 @@
 import {
   CalendarDays,
-  ChartColumn,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -11,11 +10,9 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SegmentedLinks } from "@/components/segmented-links";
 import { DashboardSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
 import { requireUser } from "@/features/auth/session";
 import { listGoals } from "@/features/goals/data";
 import { buildGoalViews } from "@/features/goals/view";
@@ -38,6 +35,7 @@ import {
   type WeekStart,
 } from "@/features/habits/rules/local-date";
 import { ActivityHeatmap } from "@/features/progress/components/activity-heatmap";
+import { EmptyProgress } from "@/features/progress/components/empty-progress";
 import {
   DayCalendar,
   type CalendarDay,
@@ -117,19 +115,7 @@ async function Progress({ searchParams }: Pick<PageProps<"/app/progress">, "sear
 
   const all = await loadHistories(user.id, timeZone);
   const histories = all.filter((history) => !history.definition.archived);
-  if (histories.length === 0) {
-    return (
-      <EmptyState
-        icon={ChartColumn}
-        title="Nothing to chart yet"
-        description="Check in for a few days and your trends appear here."
-      >
-        <Button asChild size="lg">
-          <Link href="/app/habits/new">Create a habit</Link>
-        </Button>
-      </EmptyState>
-    );
-  }
+  if (histories.length === 0) return <EmptyProgress />;
 
   const earliest = histories
     .map((history) => history.definition.startDate)

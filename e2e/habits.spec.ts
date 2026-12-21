@@ -68,6 +68,42 @@ test("create, edit, pause, reorder, archive and delete habits", async ({ page })
   await expect(water).toBeVisible();
 });
 
+test("the end date stays empty until one is chosen", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/app/habits/new");
+  await page.getByLabel("Name").fill("Run");
+  const noEnd = page.getByRole("button", { name: "Ends on" });
+  const endDate = page.locator("input#endDate");
+  await expect(noEnd).toHaveText("No end date");
+  await expect(endDate).toHaveCount(0);
+
+  await noEnd.click();
+  await expect(endDate).toBeFocused();
+  await expect(endDate).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "No end", exact: true }).focus();
+  await expect(endDate).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(noEnd).toHaveText("No end date");
+
+  await noEnd.click();
+  await endDate.fill("2030-06-30");
+  await page.getByRole("button", { name: "Create habit" }).click();
+  await expect(page).toHaveURL(/\/app\/habits$/);
+
+  await page.getByRole("link", { name: "Run" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(endDate).toHaveValue("2030-06-30");
+  await page.getByRole("button", { name: "No end", exact: true }).click();
+  await expect(noEnd).toBeFocused();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/app\/habits$/);
+
+  await page.getByRole("link", { name: "Run" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(noEnd).toHaveText("No end date");
+});
+
 test("one user cannot open another user's habit", async ({ page, browser }) => {
   await signUp(page);
   await page.goto("/app/habits/new");

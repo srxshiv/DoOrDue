@@ -1,5 +1,5 @@
 import "server-only";
-import { listGoals, type GoalRecord } from "@/features/goals/data";
+import { listGoals } from "@/features/goals/data";
 import type { GoalHabitOption } from "@/features/goals/form-state";
 import { buildGoalViews, type GoalView } from "@/features/goals/view";
 import { listAllHabits } from "@/features/habits/data";
@@ -14,14 +14,12 @@ export async function loadGoalViews(
   now: LocalDateTime,
   weekStartsOn: WeekStart,
 ): Promise<GoalView[]> {
-  const goals = await listGoals(userId, timeZone);
-  const linked = goals.filter((goal) => goal.definition.metric !== "MANUAL");
-  if (linked.length === 0) return buildGoalViews(goals, [], now, weekStartsOn);
-
-  const earliest = linked
-    .map((goal: GoalRecord) => goal.definition.startDate)
-    .reduce((first, date) => (date < first ? date : first));
-  const histories = await loadHistories(userId, timeZone, earliest);
+  // Histories load beside the goals rather than after them, so they cannot be cut to the
+  // earliest goal's start; the whole history is one cheap query and saves a round trip.
+  const [goals, histories] = await Promise.all([
+    listGoals(userId, timeZone),
+    loadHistories(userId, timeZone),
+  ]);
   return buildGoalViews(goals, histories, now, weekStartsOn);
 }
 
