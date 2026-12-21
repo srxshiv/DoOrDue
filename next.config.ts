@@ -30,6 +30,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  experimental: {
+    // A page already opened is kept in the browser for five minutes and shown again without a
+    // request, so moving between sections does not fetch, or show a skeleton, every time. Every
+    // change made in the app refreshes the router, which drops the kept pages; RefreshOnReturn
+    // covers changes made elsewhere.
+    staleTimes: { dynamic: 300 },
+  },
   turbopack: {
     rules: {
       "*.css": {

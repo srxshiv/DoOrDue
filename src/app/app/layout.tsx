@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppNav, AppNavFallback, MobileNav, MobileNavFallback } from "@/components/app-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/features/auth/components/user-menu";
@@ -62,6 +63,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={<MobileNavFallback />}>
         <MobileNav />
       </Suspense>
+      <RefreshOnReturn />
     </div>
   );
 }

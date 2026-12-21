@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { toast } from "sonner";
+import { BEFORE_REFRESH_EVENT } from "@/components/refresh-on-return";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { AmountEditor } from "@/features/checkins/components/amount-editor";
@@ -86,7 +87,6 @@ type Change = "advance" | "retreat" | "clear";
 type Editing = Position & { typed?: string };
 
 const NO_RECORDS: ReadonlyMap<LocalDate, CheckInRecord> = new Map();
-const REFRESH_AFTER_HIDDEN_MS = 30_000;
 /** How long after the last save before the numbers around the grid are fetched afresh. */
 const REFRESH_AFTER_SAVE_MS = 600;
 /** How long a finger rests on a cell to open its editor, as the pencil does for a mouse. */
@@ -210,20 +210,12 @@ export function GridWorkspace(props: GridWorkspaceProps) {
       ?.scrollIntoView({ block: "nearest", inline: "center" });
   }, []);
 
+  // The app fetches the page again after a spell in the background (see RefreshOnReturn). The
+  // answer will hold everything saved so far, so the store can stop laying its own saves over it.
   useEffect(() => {
-    let hiddenAt: number | null = null;
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-      } else if (hiddenAt !== null && Date.now() - hiddenAt > REFRESH_AFTER_HIDDEN_MS) {
-        // Another tab or device may have changed things while this one was in the background.
-        noteRefresh();
-        router.refresh();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [router, noteRefresh]);
+    window.addEventListener(BEFORE_REFRESH_EVENT, noteRefresh);
+    return () => window.removeEventListener(BEFORE_REFRESH_EVENT, noteRefresh);
+  }, [noteRefresh]);
 
   // The streak, week, month and goal figures come from the server, so they are fetched again
   // once a burst of changes has been saved. The cells and today's count never wait for this.
