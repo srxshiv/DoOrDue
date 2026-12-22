@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
+import { signOut } from "@/features/auth/actions";
 import {
   FormAlert,
   SubmitButton,
@@ -11,7 +12,6 @@ import {
 } from "@/features/auth/components/fields";
 import { authClient } from "@/features/auth/auth-client";
 import { describeAuthError, settle } from "@/features/auth/messages";
-import { SIGN_IN_PATH } from "@/features/auth/paths";
 import { usernameSchema } from "@/features/auth/schema";
 
 type ChooseUsernameFormProps = {
@@ -60,15 +60,14 @@ export function ChooseUsernameForm({
     setPending(false);
   }
 
-  function signOut() {
+  function handleSignOut() {
     startSignOut(async () => {
-      const { error: failure } = await settle(authClient.signOut());
-      if (failure) {
+      try {
+        await signOut();
+      } catch (error) {
+        unstable_rethrow(error);
         toast.error("Could not sign out. Try again.");
-        return;
       }
-      router.push(SIGN_IN_PATH);
-      router.refresh();
     });
   }
 
@@ -109,7 +108,7 @@ export function ChooseUsernameForm({
         Not you?{" "}
         <button
           type="button"
-          onClick={signOut}
+          onClick={handleSignOut}
           disabled={signingOut}
           className="text-foreground decoration-lime font-medium underline underline-offset-4 hover:decoration-2"
         >

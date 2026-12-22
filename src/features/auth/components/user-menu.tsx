@@ -1,7 +1,8 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { authClient } from "@/features/auth/auth-client";
+import { signOut } from "@/features/auth/actions";
 import { SIGN_IN_PATH } from "@/features/auth/paths";
 
 function getInitials(name: string): string {
@@ -26,22 +27,28 @@ type UserMenuProps = { name: string; username: string | null; email: string | nu
 
 export function UserMenu({ name, username, email }: UserMenuProps) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [signingOut, startSignOut] = useTransition();
 
-  function signOut() {
-    startTransition(async () => {
-      const { error } = await authClient.signOut();
-      if (error) {
+  function handleSignOut(event: Event) {
+    // The menu stays open to show the sign-out under way; the next page replaces it.
+    event.preventDefault();
+    startSignOut(async () => {
+      try {
+        await signOut();
+      } catch (error) {
+        unstable_rethrow(error);
         toast.error("Could not sign out. Try again.");
-        return;
       }
-      router.push(SIGN_IN_PATH);
-      router.refresh();
     });
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        // Loads the sign-in page's code ahead, so it shows as soon as the sign-out answers.
+        if (open) router.prefetch(SIGN_IN_PATH);
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -66,8 +73,9 @@ export function UserMenu({ name, username, email }: UserMenuProps) {
         <DropdownMenuItem asChild>
           <Link href="/app/settings">Settings</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={pending} onSelect={signOut}>
-          Sign out
+        <DropdownMenuItem disabled={signingOut} onSelect={handleSignOut}>
+          {signingOut && <Loader2 aria-hidden className="animate-spin" />}
+          {signingOut ? "Signing out…" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
